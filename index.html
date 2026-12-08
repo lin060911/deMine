@@ -40,7 +40,8 @@
          设置栏「🎧 外链音乐播放器」开关开启后，右上角出现 🎵 悬浮钮；
          桌面端悬停（或键盘聚焦 / 点击固定）展开成 bilibili2.html 同款面板：
          播放器画面 + 当前曲目 + 歌单，移出后自动收起；触屏点按展开 / 收起。
-         开关开启期间游戏背景音乐被静音（滑块数值保留），关闭开关后恢复并停止播放；
+         开关开启期间游戏背景音乐被静音（滑块数值保留），
+         关闭开关后恢复并停止播放；
          收起面板不会停止音乐，方便边玩边听。
          显隐、歌单渲染、iframe 懒加载与 BGM 闪避全部由 17-bili.js 控制 -->
     <div class="bili-stage" id="biliStage">
@@ -200,13 +201,15 @@
              解锁由 08-ui.js 的 unlockSeries() 写入，01-storage.js 的
              seriesUnlocked 负责持久化，09-tutorial.js 在通关后触发解锁
              开关行按「始终开启 / 可选扩展」两级分组；锁定状态文案在开关左侧，
-             悬停 / 点按行会显示该系列的炸弹清单（08-ui.js 的 renderSeriesSwitches） -->
+             悬停 / 点按行会显示该系列的炸弹清单
+             （08-ui.js 的 renderSeriesSwitches） -->
         <div class="sidebar-section">
             <div class="sidebar-title lock-title">🗝️ 系列开关</div>
             <div id="seriesSwitchList"></div>
             <div class="switch-hint" id="seriesSwitchHint">完成对应关卡可解锁系列</div>
             <!-- 图鉴入口：只有「🧭信息」三个字是跳转入口，点击后打开信息侧栏、
-                 再把炸弹信息分区滚进视野，并由引导层高亮（08-ui.js `gotoMineInfo()` /
+                 再把炸弹信息分区滚进视野，
+                 并由引导层高亮（08-ui.js `gotoMineInfo()` /
                  16-guide.js 信息跳转引导），样式沿用记录栏成绩跳转 -->
             <div class="tip-note series-info-note">💣 各系列炸弹信息请到 <button class="tip-note-link" id="mineJumpBtn" type="button"
                     onclick="gotoMineInfo()" title="跳转到信息栏的炸弹信息">🧭信息</button> 栏查看 o((>ω< ))o</div>
@@ -228,7 +231,7 @@
             <!-- 俄罗斯方块模式：与硬核模式互斥的跨局偏好（下一局生效）；
                  开关骨架与硬核一致，开启后地雷槽换成 7 种四格骨牌，
                  状态与互斥同步由 06-render.js / 08-ui.js 负责；
-                 说明文案改为悬浮气泡（data-tip），不再常驻占位 -->
+                 说明文案以悬浮气泡呈现（data-tip），不常驻占位 -->
             <div class="switch-row" id="tetrisRow"
                  data-tip="开启后地雷槽换成 7 种四格骨牌&#10;仅预设难度 / 自由模式生效，双击已放骨牌可旋转&#10;骨牌局「🔺实时影响」固定开启">
                 <div class="switch-label">🐻 俄罗斯方块模式</div>
@@ -293,8 +296,8 @@
     </div>
 
     <!-- 区块：每日欢迎弹窗（保留 DOM 但永久隐藏）
-         文案已并入启动界面（18-splash.js 的欢迎文案），不再由 10-game.js
-         决定是否显示；DOM 与 closeWelcomeModal 保留，避免其它模块引用报错 -->
+         文案在启动界面展示（18-splash.js 的欢迎文案），本弹窗不由 10-game.js
+         控制显隐；DOM 与 closeWelcomeModal 保留，避免其它模块引用报错 -->
     <div class="auto-modal" id="welcomeModal" style="display:none;" aria-hidden="true">
         <div class="icon">👋</div>
         <h2>欢迎回来!</h2>
@@ -304,7 +307,7 @@
 
     <!-- 区块：新手引导弹窗（保留 DOM 但永久隐藏）
          首次访问的教学建议已并入启动界面文案；DOM、倒计时按钮与
-         openTeachMode 入口保留，避免其它模块引用报错，不再弹出 -->
+         openTeachMode 入口保留，避免其它模块引用报错，弹窗本身不显示 -->
     <div class="auto-modal" id="tutorialPrompt" style="display:none;" aria-hidden="true">
         <div class="icon">🤗</div>
         <h2>你好!</h2>
@@ -447,10 +450,12 @@
                 <div id="board" class="board" style="display:none;"></div>
                 <!-- 棋盘右侧 tips 列：同一时间只显示一张卡——经典 / 硬核 / 自由等
                      模式显示操作 tips（蓝色版面）；骨牌局（body.tetris-mode）改为
-                     显示俄罗斯方块模式 tips（红色版面）并隐藏操作 tips，两张卡不叠加。
+                     显示俄罗斯方块模式 tips（红色版面）并隐藏操作 tips，
+                     两张卡不叠加。
                      显示 / 隐藏与左右摆放 / 堆叠判定由样式表 71.2 / 71.4 与
                      06-render.js#syncBoardTipsPlacement() 共同维护；
-                     「当前操作方式」徽章文本由 07-board.js#setPlaceMode() 更新 -->
+                     「当前操作方式」徽章文本由 07-board.js#setPlaceMode()
+                     更新 -->
                 <div class="board-tips-col" id="boardTipsCol">
                     <aside class="board-tips ops-tips" id="boardTips" aria-label="操作提示">
                         <div class="board-tips-head">ℹ️ 操作tips</div>
@@ -477,7 +482,8 @@
     <!-- 区块：加载中占位
          棋盘 / 地雷槽尚未生成或正在生成时显示，生成完成后立即隐藏；
          显隐由 06-render.js 的 showBoardLoading() / hideBoardLoading() 控制。
-         放在 .board-tray 之外：托盘在 #board 隐藏时会整块隐藏，放在里面会被一起隐藏 -->
+         放在 .board-tray 之外：托盘在 #board 隐藏时会整块隐藏，
+         放在里面会被一起隐藏 -->
     <div class="board-loading" id="boardLoading" role="status" aria-live="polite">
         <span class="board-loading-bomb" aria-hidden="true">💣</span>
         <span class="board-loading-text">加载中<span class="board-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>
@@ -486,7 +492,7 @@
     <!-- 区块：教学完成弹窗
          单关教学通过后由 09-tutorial.js 弹出，「下一关」推进关卡、
          末关显示「完成」与「进入基础挑战」；退出教学统一由地雷槽底部
-         （教学气泡之外）的按钮（#teachExitBtn）负责，本弹窗不再提供退出入口 -->
+         （教学气泡之外）的按钮（#teachExitBtn）负责，本弹窗不提供退出入口 -->
     <div class="teach-complete-modal" id="teachCompleteModal">
         <div class="icon" id="teachCompleteIcon">🎉</div>
         <h2 id="teachCompleteTitle">做得好！</h2>
@@ -566,7 +572,7 @@
     <!-- 区块：退出教学
          完全独立于 #slot / 教学气泡的按钮条，排在地雷槽正下方，
          默认隐藏、仅教学模式下（body.teach-mode）显示；每关完成弹窗里
-         不再单独提供退出入口 -->
+         不单独提供退出入口 -->
     <div class="teach-exit-bar" id="teachExitBar">
         <button class="teach-exit-btn" id="teachExitBtn" type="button"
                 onclick="teachExit()">⬅️ 退出教学</button>
@@ -701,7 +707,8 @@
            · 折叠面板结构与信息栏「规则信息」一致（标题即按钮 + 箭头 + 内容区），
              默认折叠成绩、成就默认展开；
            · 两个子区的条目统一使用「挑战」的轻量卡片语言（14px 圆角 / 浅灰底 /
-             左侧标题 + 右侧徽标），数据分别由 08-ui.js / 13-achievements.js 渲染，
+             左侧标题 + 右侧徽标），
+             数据分别由 08-ui.js / 13-achievements.js 渲染，
              全部来自 01-storage.js 的签名存档容器；
            · 「挑战」进度区位于主按钮「🎯挑战」打开的弹窗里，不在本侧栏内。 -->
     <div class="achievement-sidebar" id="achSidebar">
@@ -941,14 +948,13 @@
                 <div class="about-announce">
                     <div class="about-announce-title">📣 更新公告</div>
                     <ul class="about-announce-list">
-                        <li><b>V1.6.3</b>：棋盘右侧空间不足时，操作 tips 改为堆叠在地雷槽下方；教学气泡的规则卡去掉操作提示行。</li>
-                        <li><b>V1.6.2</b>：设置栏新增「👕 个性定制」——可替换 11 套页面动态背景 + 3 套淡色纯色背景（含初始共 15 套）、13 组地块三态色系（每组配套 8 档数字色）与 24 种普通雷 emoji（游戏内名称仍为「普通雷」）；「💾 存档管理」与「ℹ️ 关于」改为可折叠且默认收起，存档管理三按钮同排、详情与撤销上次导入改为文字入口。</li>
-                        <li><b>V1.6.1</b>：通关结果卡按四种情况区分——自由 / 题库码只显示题目模式与参数（题库码附带可复制原文）；预设难度显示完成时间与第 N 次通关，刷新最快用时带 ⚡ 标记，卡片取该难度的色板；脑王首通沿用金色背景 + 专属音效 + 表情雨并奉上 🕶️，复通显示「第 N 次达成脑王难度」。俄罗斯方块骨牌块数改为按难度独立配置的开发者参数，不再按 2/3 折算。</li>
-                        <li><b>V1.6.0</b>：新增启动界面与标题转场（💣 飞行爆炸烟雾 / 😎 墨镜接回），点击任意处或按 Enter 开始；游玩态大标题固定左上角，主按钮条 + 棋盘 + 地雷槽整块竖直居中；欢迎 / 新手引导弹窗改为启动界面文案，不再弹出。</li>
+                        <li><b>V1.6.3</b>：棋盘右侧空间不足时，操作 tips 改为堆叠在地雷槽下方；教学气泡的规则卡去掉操作提示行</li>
+                        <li><b>V1.6.2</b>：设置栏新增「👕 个性定制」——可替换 11 套页面动态背景 + 3 套淡色纯色背景（含初始共 15 套）、13 组地块三态色系（每组配套 8 档数字色）与 24 种普通雷 emoji</li>
                     </ul>
                 </div>
                 <!-- 测试者工具：只构造并下载测试存档，不读写当前存档；具体数据由
-                     15-boot.js 的 downloadTestSave() 生成（全系列解锁 + 脑王门槛满足） -->
+                     15-boot.js 的 downloadTestSave() 生成
+                     （全系列解锁 + 脑王门槛满足） -->
                 <div class="about-tester">
                     <div class="about-announce-title">🔬 测试者工具</div>
                     <div class="about-test-hint">下载「全部系列解锁 + 所有预设难度可玩」测试存档</div>

@@ -12005,6 +12005,17 @@ body.playing footer.sidebar-version {
         0 4px 12px rgba(173, 126, 24, .07);
 }
 
+/* 特殊效果选项：未选中时名称使用黑灰色，选中时改为金色 */
+.bg-choice.is-special:not(.active) .bg-choice-name,
+.pal-choice.is-special:not(.active) .pal-choice-name {
+    color: #474c52;
+}
+
+.bg-choice.is-special.active .bg-choice-name,
+.pal-choice.is-special.active .pal-choice-name {
+    color: #8f6a14;
+}
+
 /* emoji 卡：6 列，图标 + 小字名称 */
 .emoji-choice-grid {
     display: grid;
@@ -12757,4 +12768,765 @@ body.teach-mode:not(.startup) .teach-exit-btn {
     visibility: visible !important;
     opacity: 1 !important;
     pointer-events: auto !important;
+}
+
+/* ==========================================================================
+ * 77. 每日挑战
+ * --------------------------------------------------------------------------
+ * 77.1 每日挑战按钮：桌面固定左上角标题下方（#dailyBtn），≤700px 由
+ *      22-daily.js 移入主按钮条中间，按流内按钮排布；主题色 / 火花 / 火焰
+ *      由 21-daily-core 按连续打卡天数计算并写入 --daily-* 变量。
+ * 77.2 每日挑战面板：统计卡、GitHub 风格打卡日历与任务卡。
+ * 77.3 每日任务对局状态条与每日结果卡配色。
+ * 77.4 状态行层级修复：.hud / .hud-meta 为 display:contents，其子项（计时器
+ *      与已放置数）必须各自建立层叠上下文，才能压在自定义背景层之上。
+ * 约束：本段只消费 --daily-* 变量；具体的天数→颜色映射只在 21-daily-core 中。
+ * ========================================================================== */
+
+/* ---- 77.1 每日挑战按钮 ---- */
+
+button.daily-btn {
+    --daily-ink: #4b5563;
+    --daily-bg: rgba(255, 255, 255, .82);
+    --daily-border: rgba(255, 255, 255, .9);
+    --daily-glow: rgba(0, 0, 0, 0);
+    --daily-spark: #cbd5e1;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: auto;
+    padding: 6px 12px;
+    border: 1px solid var(--daily-border);
+    border-radius: 999px;
+    background: var(--daily-bg);
+    color: var(--daily-ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    cursor: pointer;
+    overflow: visible;
+    isolation: isolate;
+    box-shadow:
+        0 4px 14px rgba(18, 38, 58, .14),
+        0 0 18px 2px var(--daily-glow),
+        inset 0 1px 0 rgba(255, 255, 255, .5);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition:
+        color .45s ease,
+        background .45s ease,
+        border-color .45s ease,
+        box-shadow .45s ease,
+        transform .25s var(--rm-spring, ease);
+    animation: none;
+    will-change: transform;
+}
+
+button.daily-btn > span {
+    position: relative;
+    z-index: 1;
+}
+
+button.daily-btn .daily-btn-icon {
+    font-size: 1.12em;
+    line-height: 1;
+}
+
+/* 连续天数数字：比按钮基准字号略大，保证一眼看清天数 */
+button.daily-btn .daily-btn-days {
+    font-size: 1.2em;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+button.daily-btn .daily-btn-unit {
+    font-size: .88em;
+    font-weight: 700;
+    opacity: .88;
+}
+
+button.daily-btn:hover {
+    transform: translateY(-1px) scale(1.05);
+    filter: none;
+}
+
+button.daily-btn:active {
+    transform: scale(.96);
+}
+
+/* 桌面端：固定在左上角标题（top 10、高约 38）下方 */
+#dailyBtn {
+    position: fixed;
+    top: max(56px, calc(env(safe-area-inset-top, 0px) + 46px));
+    left: max(16px, env(safe-area-inset-left, 0px));
+    z-index: 990;
+}
+
+/* 启动界面与未游玩状态不显示每日按钮 */
+body.startup #dailyBtn,
+body:not(.playing) #dailyBtn {
+    display: none !important;
+}
+
+/* 粒子层：由 21-daily-core#applyButtonTheme 按档位动态生成。
+ * 容器位于按钮背景之上、文字之下；每颗火星 / 火苗都是独立元素，拥有自己的
+ * 随机起点、位移方向、时长与负延迟，彼此错开相位。动画只做单程平滑位移 +
+ * 透明度衰减，不再整层重复渐变往复平移，因此不会出现同步晃动或折返“抽搐”。 */
+button.daily-btn > .daily-btn-fx {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    pointer-events: none;
+    overflow: visible;
+}
+
+/* 7~29 天（tier 2）及 30 天起（tier 3）：随机蹦出的小火星（颜色随 --daily-spark 变化） */
+.daily-btn-fx .daily-spark {
+    position: absolute;
+    left: var(--spark-x, 50%);
+    top: var(--spark-y, 40%);
+    width: var(--spark-size, 3px);
+    height: var(--spark-size, 3px);
+    margin: calc(var(--spark-size, 3px) / -2) 0 0 calc(var(--spark-size, 3px) / -2);
+    border-radius: 50%;
+    background: radial-gradient(circle, #fffbe6 0%, #fff3b0 28%, var(--daily-spark, #ffd24a) 58%, rgba(255, 255, 255, 0) 76%);
+    box-shadow: 0 0 5px 1px var(--daily-spark, #ffd24a);
+    opacity: 0;
+    transform: translate(0, 0) scale(.25);
+    animation: dailySparkPop var(--spark-dur, 2.2s) cubic-bezier(.16, .72, .32, 1) var(--spark-delay, 0s) infinite both;
+    will-change: transform, opacity;
+}
+
+@keyframes dailySparkPop {
+    0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(.25);
+    }
+    14% {
+        opacity: var(--spark-peak, .9);
+        transform: translate(calc(var(--spark-dx, 0px) * .22), calc(var(--spark-dy, -10px) * .2)) scale(1);
+    }
+    60% {
+        opacity: var(--spark-peak, .9);
+        transform: translate(calc(var(--spark-dx, 0px) * .68), calc(var(--spark-dy, -10px) * .6)) scale(.88);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--spark-dx, 0px), var(--spark-dy, -10px)) scale(.3);
+    }
+}
+
+/* 30 天起（tier 3）：红色最终形态——底部柔和火焰光晕 + 火苗 + 小火星。光晕只做缓慢的
+ * 明暗 / 上下呼吸（3.4s ease-in-out），不再快速拉伸缩放。 */
+button.daily-btn.daily-tier-3::before {
+    content: "";
+    position: absolute;
+    inset: -13px -8px -10px;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: 40% 40% 45% 45%;
+    background:
+        radial-gradient(38% 85% at 14% 100%, rgba(255, 196, 64, .95) 0%, rgba(255, 110, 32, .72) 42%, transparent 72%),
+        radial-gradient(30% 100% at 32% 100%, rgba(255, 235, 140, .95) 0%, rgba(255, 120, 32, .7) 45%, transparent 74%),
+        radial-gradient(34% 90% at 52% 100%, rgba(255, 154, 48, .92) 0%, rgba(255, 72, 24, .68) 48%, transparent 74%),
+        radial-gradient(30% 100% at 71% 100%, rgba(255, 214, 96, .92) 0%, rgba(255, 90, 28, .7) 45%, transparent 74%),
+        radial-gradient(34% 86% at 89% 100%, rgba(255, 122, 40, .94) 0%, rgba(255, 58, 24, .68) 46%, transparent 74%);
+    filter: blur(3px) saturate(1.1);
+    transform-origin: 50% 100%;
+    animation: dailyFlameAura 3.4s ease-in-out infinite alternate;
+}
+
+@keyframes dailyFlameAura {
+    0% {
+        opacity: .74;
+        transform: translateY(1px);
+    }
+    100% {
+        opacity: .95;
+        transform: translateY(-1px);
+    }
+}
+
+/* 火苗：5 簇独立元素沿按钮底边排布，缓动交替伸缩与轻微倾斜，周期 1.9~3.1s */
+.daily-btn-fx .daily-flame {
+    position: absolute;
+    left: var(--flame-x, 50%);
+    bottom: -5px;
+    width: var(--flame-w, 10px);
+    height: var(--flame-h, 16px);
+    margin-left: calc(var(--flame-w, 10px) / -2);
+    border-radius: 50% 50% 46% 46% / 68% 68% 32% 32%;
+    background: radial-gradient(50% 62% at 50% 82%, #fff8d8 0%, #ffd166 22%, #ff9440 46%, #ff4b1f 72%, rgba(255, 75, 31, 0) 100%);
+    filter: blur(.5px);
+    transform-origin: 50% 100%;
+    opacity: .4;
+    mix-blend-mode: screen;
+    animation: dailyFlameWisp var(--flame-dur, 2.4s) ease-in-out var(--flame-delay, 0s) infinite alternate;
+    will-change: transform, opacity;
+}
+
+@keyframes dailyFlameWisp {
+    0% {
+        opacity: .4;
+        transform: translateY(2px) scale(.86, .8) rotate(var(--flame-tilt-a, 0deg));
+    }
+    55% {
+        opacity: .78;
+        transform: translateY(-1px) scale(.98, 1.01) rotate(var(--flame-tilt-b, 0deg));
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(-3px) scale(1.06, 1.14) rotate(var(--flame-tilt-b, 0deg));
+    }
+}
+
+/* ---- 77.2 每日挑战面板 ---- */
+
+.daily-card {
+    --daily-cell: 10px;
+    --daily-gap: 2px;
+    --daily-weekday: 20px;
+    width: min(100%, 760px);
+}
+
+.daily-stats {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.daily-stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 12px 14px;
+    border: 1px solid rgba(22, 33, 43, .06);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #ffffff, #fbfdff);
+    box-shadow: 0 6px 18px rgba(18, 38, 58, .06);
+}
+
+.daily-stat-main {
+    flex: 1 1 190px;
+    background: linear-gradient(160deg, #fff8e6, #fffdf7);
+    border-color: rgba(234, 179, 8, .26);
+}
+
+.daily-stat-mini {
+    flex: 1 1 120px;
+}
+
+.daily-stat-label {
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.daily-stat-value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    color: #1f2937;
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.daily-stat-main .daily-stat-value {
+    color: #b45309;
+    font-size: 32px;
+}
+
+.daily-stat-unit {
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.daily-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.daily-section-head .sidebar-title {
+    margin-bottom: 0;
+}
+
+.daily-cal-legend {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 5px;
+    color: #6b7280;
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+.daily-cal-legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: #ebedf0;
+    box-shadow: inset 0 0 0 1px rgba(27, 31, 35, .05);
+}
+
+/* 图例色阶与日历格 depth-1~4 一一对应 */
+.daily-cal-legend i.lv1 { background: #9be9a8; }
+.daily-cal-legend i.lv2 { background: #40c463; }
+.daily-cal-legend i.lv3 { background: #30a14e; }
+.daily-cal-legend i.lv4 { background: #216e39; }
+.daily-cal-legend i.empty { background: #ebedf0; }
+
+.daily-cal-scroll {
+    overflow-x: auto;
+    padding: 2px 0 6px;
+    scrollbar-width: thin;
+}
+
+.daily-cal-inner {
+    width: max-content;
+    min-width: 100%;
+}
+
+.daily-cal-months {
+    display: grid;
+    grid-template-columns: repeat(53, var(--daily-cell));
+    column-gap: var(--daily-gap);
+    height: 16px;
+    margin-left: calc(var(--daily-weekday) + var(--daily-gap));
+}
+
+.daily-cal-month {
+    grid-row: 1;
+    color: #6b7280;
+    font-size: 10px;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: visible;
+}
+
+.daily-cal-main {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--daily-gap);
+}
+
+.daily-cal-weekdays {
+    display: grid;
+    grid-template-rows: repeat(7, var(--daily-cell));
+    row-gap: var(--daily-gap);
+    flex: none;
+    width: var(--daily-weekday);
+    color: #9ca3af;
+    font-size: 10px;
+}
+
+.daily-cal-weekdays span {
+    display: block;
+    height: var(--daily-cell);
+    line-height: var(--daily-cell);
+}
+
+.daily-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(53, var(--daily-cell));
+    grid-template-rows: repeat(7, var(--daily-cell));
+    gap: var(--daily-gap);
+}
+
+.daily-cal-cell {
+    width: var(--daily-cell);
+    height: var(--daily-cell);
+    border-radius: 3px;
+    background: #ebedf0;
+    box-shadow: inset 0 0 0 1px rgba(27, 31, 35, .04);
+}
+
+.daily-cal-cell.is-checked {
+    background: #9be9a8;
+    box-shadow: 0 0 0 1px rgba(26, 127, 55, .14);
+}
+
+/* 当日完成任务越多绿色越深：depth-1~4 对应 1~4 项 */
+.daily-cal-cell.is-checked.depth-1 {
+    background: linear-gradient(135deg, #b2f0be, #9be9a8);
+    box-shadow: 0 0 0 1px rgba(26, 127, 55, .14);
+}
+
+.daily-cal-cell.is-checked.depth-2 {
+    background: linear-gradient(135deg, #58d67a, #40c463);
+    box-shadow: 0 0 0 1px rgba(26, 127, 55, .2);
+}
+
+.daily-cal-cell.is-checked.depth-3 {
+    background: linear-gradient(135deg, #36b05b, #30a14e);
+    box-shadow: 0 0 0 1px rgba(26, 127, 55, .24);
+}
+
+.daily-cal-cell.is-checked.depth-4 {
+    background: linear-gradient(135deg, #2a8a4e, #216e39);
+    box-shadow: 0 0 0 1px rgba(22, 101, 52, .32);
+}
+
+.daily-cal-cell.is-future {
+    background: #f6f7f9;
+    box-shadow: inset 0 0 0 1px rgba(27, 31, 35, .03);
+}
+
+.daily-cal-cell.is-today {
+    outline: 2px solid rgba(47, 127, 235, .65);
+    outline-offset: 1px;
+}
+
+.daily-cal-cell.is-today.is-checked {
+    outline-color: #1a7f37;
+}
+
+.daily-today-state {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.daily-today-state.is-done {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.daily-task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.daily-task-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 12px 12px 14px;
+    border: 1px solid rgba(22, 33, 43, .06);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #ffffff, #fbfdff);
+    box-shadow: 0 6px 18px rgba(18, 38, 58, .05);
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.daily-task-card:hover {
+    border-color: rgba(47, 127, 235, .24);
+    box-shadow: 0 10px 24px rgba(18, 38, 58, .08);
+}
+
+.daily-task-card.is-done {
+    border-color: rgba(45, 164, 78, .32);
+    background: linear-gradient(180deg, #f6fff9, #ecfdf3);
+}
+
+.daily-task-icon {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: #f1f5f9;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.daily-task-info {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.daily-task-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #1f2937;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.3;
+}
+
+.daily-task-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #166534;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.daily-task-desc {
+    margin-top: 3px;
+    color: #5b6777;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.daily-task-mode {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eef4fb;
+    color: #3b6ea5;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.daily-task-mode.is-hardcore {
+    background: #eef2ff;
+    color: #4338ca;
+}
+
+.daily-task-mode.is-tetris {
+    background: #fff1f1;
+    color: #c53030;
+}
+
+.daily-task-start {
+    flex: none;
+    min-width: 84px;
+    padding: 9px 14px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #4f8ef7, #3b73e0);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 6px 14px rgba(59, 115, 224, .28);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.daily-task-start:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 9px 18px rgba(59, 115, 224, .34);
+}
+
+.daily-task-start:active {
+    transform: scale(.97);
+}
+
+.daily-task-card.is-done .daily-task-start {
+    background: linear-gradient(180deg, #39b86a, #2a9d58);
+    box-shadow: 0 6px 14px rgba(42, 157, 88, .28);
+}
+
+.daily-note {
+    margin-top: 12px;
+    color: #718096;
+    font-size: 11.5px;
+    line-height: 1.65;
+}
+
+/* ---- 77.3 每日任务状态条与结果卡 ---- */
+
+.daily-mode-bar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    /* 顶部留出固定主按钮条（桌面约 61px / 手机约 49px）的高度，
+     * 配合 body 的 safe center：即使内容超高顶到视口顶部也不会被按钮条遮住 */
+    margin: 64px auto 8px;
+    padding: 5px 6px 5px 14px;
+    border: 1px solid rgba(255, 255, 255, .85);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .82);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 14px rgba(18, 38, 58, .12);
+    color: #1f2937;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.daily-mode-bar button {
+    flex: none;
+    padding: 4px 12px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ff7a59, #e8553a);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(232, 85, 58, .3);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.daily-mode-bar button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(232, 85, 58, .36);
+}
+
+.win-card.variant-daily {
+    --win-accent: #2da44e;
+    --win-accent-2: #1a7f37;
+    --win-surface: #eefbf2;
+    --win-chip: #d7f5df;
+}
+
+.win-card.variant-daily .win-count {
+    color: #166534;
+    font-weight: 700;
+}
+
+/* ---- 77.4 状态行层级修复 ----
+ * .hud-meta 为 display:contents，计时器与已放置数直接作为 body 的流内子项，
+ * 自身不建立层叠上下文时（position:static）会被 z-index:0 的自定义背景层
+ * 盖住而看不见；这里各自抬到 z-index:1，与第 2 段“正文组件 z-index:1”的
+ * 约定一致。选择器特异性高于 74.6.3 的 .hud-stats 复位规则并写在文件末尾。 */
+body.playing:not(.startup) .hud-stats,
+body.playing:not(.startup) #timer {
+    position: relative;
+    z-index: 1;
+}
+
+/* ---- 77.5 响应式 ---- */
+
+@media (max-width: 700px) {
+    /* 手机端：按钮进入主按钮条，5 个按钮单行居中排布 */
+    #dailyBtn {
+        position: relative;
+        top: auto;
+        left: auto;
+        z-index: auto;
+        padding: 9px 8px;
+        border-width: 1px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        line-height: normal;
+        /* 主按钮条为 popover 内容时也保持与其它按钮一致的字重 */
+        letter-spacing: 0;
+    }
+
+    .panel {
+        flex-wrap: nowrap;
+        gap: 5px;
+    }
+
+    .panel button {
+        padding: 9px 8px;
+        font-size: 12.5px;
+    }
+
+    .daily-stats {
+        gap: 8px;
+    }
+
+    .daily-stat {
+        padding: 10px 12px;
+        border-radius: 16px;
+    }
+
+    .daily-stat-main {
+        flex-basis: 100%;
+    }
+
+    .daily-stat-main .daily-stat-value {
+        font-size: 28px;
+    }
+
+    .daily-stat-mini {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .daily-task-card {
+        padding: 11px;
+    }
+
+    .daily-mode-bar {
+        gap: 6px;
+        padding: 4px 5px 4px 10px;
+        font-size: 11.5px;
+    }
+
+    .daily-mode-bar button {
+        padding: 4px 9px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 380px) {
+    #dailyBtn {
+        padding: 8px 5px;
+        font-size: 12px;
+    }
+
+    .panel {
+        gap: 4px;
+    }
+
+    .panel button {
+        padding: 8px 5px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .daily-task-card {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .daily-task-info {
+        flex: 1 1 calc(100% - 54px);
+    }
+
+    .daily-task-start {
+        flex: 1 1 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button.daily-btn,
+    button.daily-btn::before,
+    button.daily-btn::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    /* 粒子层只承载动效：减少动效时整体隐藏，保留按钮颜色与火光底色 */
+    .daily-btn-fx {
+        display: none !important;
+    }
 }

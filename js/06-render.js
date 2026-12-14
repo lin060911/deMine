@@ -255,6 +255,11 @@ function applyGameHardcore() {
  * @sideeffect 打开通用确认弹窗；确认后退出硬核并开启对应提示
  */
 function askExitHardcore(kind) {
+    // 每日挑战的硬核任务是固定玩法，中途退出会让任务口径失效：直接拒绝
+    if (typeof isDailyMode !== "undefined" && isDailyMode) {
+        if (window.RM && RM.toast) RM.toast("📆 每日挑战的硬核局不可中途退出硬核");
+        return;
+    }
     // 确认框由 08-ui 提供；测试环境或极简页面缺失时直接忽略
     if (typeof openConfirmModal !== "function") return;
     let label = kind === "preview" ? "「👀 效果预览」" : "「🔺 实时影响」";

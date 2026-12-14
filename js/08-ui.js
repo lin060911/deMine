@@ -240,7 +240,7 @@ function closeAllModals() {
         var cm = document.getElementById("difficultyModal");
         if (cm) cm.style.display = "none";
         // 挑战弹窗 / 通关结果卡：显隐由内联 display 与 .visible 共同决定
-        [ "challengeModal", "win" ].forEach(function(id) {
+        [ "challengeModal", "dailyModal", "win" ].forEach(function(id) {
             var el = document.getElementById(id);
             if (!el) return;
             el.style.display = "none";
@@ -1799,6 +1799,7 @@ function setGoldenBackground() {
 const WIN_RESULT_TEXT = {
     free: { icon: "🎉", title: "搞定！ヾ(≧▽≦*)o", button: "确定" },
     puzzle: { icon: "🎉", title: "搞定！ヾ(≧▽≦*)o", button: "确定" },
+    daily: { icon: "📆", title: "今日打卡成功！", button: "收下打卡 ✅" },
     easy: { icon: "😎", title: "o(*≧▽≦)ツ完成！", button: "确定" },
     medium: { icon: "😮", title: "o(*≧▽≦)ツ完成！", button: "确定" },
     hard: { icon: "😤", title: "o(*≧▽≦)ツ完成！", button: "确定" },
@@ -1922,6 +1923,10 @@ function closeWinResult() {
     if (card) card.className = "win-card";
     stopFallingEmoji();
     document.body.classList.remove("brain-golden");
+    // 每日挑战结果卡：结束每日模式并回到标准参数的新局（由 22-daily.js 接管）
+    if (typeof finishDailyAfterWin === "function" && finishDailyAfterWin()) {
+        return;
+    }
     // newGame 内部会播放确认音并完成 fullReset / 出题，这里不重复播放
     if (typeof newGame === "function") {
         newGame();
@@ -1980,6 +1985,12 @@ function checkWin() {
     stopTi();
     if (isTutorialMode) {
         onTutorialWin();
+        return;
+    }
+    // ⓪ 每日挑战：四个任务棋盘命中后由 22-daily.js 登记打卡并接管结果展示；
+    // 每日对局不计入常规成绩，也不走下面的自由 / 预设分支
+    if (isDailyMode && typeof handleDailyWin === "function") {
+        handleDailyWin();
         return;
     }
     // ① 自由模式 / 题库码题目：只展示题目来源与参数，不写成绩

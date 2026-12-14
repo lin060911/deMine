@@ -22,7 +22,7 @@ var RM = window.RM || {};
 window.RM = RM;
 
 /* 程序标识串：仅随日志输出，用于问题定位，不参与任何游戏逻辑 */
-RM.VERSION = "1.6.8";
+RM.VERSION = "1.7.0";
 
 /* 程序英文名：页脚署名、存档导出与导入校验统一使用这一写法 */
 RM.APP_NAME = "ReverseMinesweeper";
@@ -415,6 +415,13 @@ let isTetrisMode = false;
  * 只有预设难度与自由模式会继承偏好；教学 / 挑战 / 练习 / 创造 / 题库码恒为 false。
  * 为 true 时 gameHardcore 必为 false（两种玩法互斥）。 */
 let gameTetris = false;
+
+/* 是否处于每日挑战模式：由 22-daily.js 在任务开局时置位；任何 fullReset 与
+ * 任务通关结算后清除。每日对局使用 diff="daily" 与日期种子棋盘，不计入成绩。 */
+let isDailyMode = false;
+
+/* 当前每日挑战任务 id（RMDailyCore.TASKS 中的一项）；非每日模式为 null */
+let dailyTaskId = null;
 
 /* 骨牌旋转态：本局地雷槽里每种骨牌当前朝向（0~3，顺时针），由槽位旋转按钮
  * 递增；放置时写入 G.rot 供影响结算使用。每局由 genTetrisGame 重置为空对象。 */

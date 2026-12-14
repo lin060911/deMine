@@ -66,7 +66,7 @@ document.getElementById("toggleCreateSidebar").onclick = () => {
 
 /* ---------- 2. 信息栏折叠部件 ---------- */
 
-// 常驻展开的折叠项：炸弹信息用于查看雷种与解锁状态，任何情况下都不收起
+/* 常驻展开的折叠项：炸弹信息用于查看雷种与解锁状态，任何情况下都不收起 */
 const ACC_ALWAYS_OPEN = ["accMine"];
 
 /**
@@ -149,7 +149,7 @@ window.toggleRecordAcc = toggleRecordAcc;
 
 /* ---------- 3. 通用确认弹窗 ---------- */
 
-// 确认弹窗的运行时单例：遮罩、内容节点与当前按钮回调
+/* 确认弹窗的运行时单例：遮罩、内容节点与当前按钮回调 */
 var _rmConfirm = { el: null, ov: null, cb: null };
 
 /**
@@ -246,7 +246,8 @@ function closeAllModals() {
             el.style.display = "none";
             el.classList.remove("visible");
         });
-        // 教学完成框的显隐完全由 .visible 类控制（.teach-complete-modal.visible 才 display:block）：
+        // 教学完成框的显隐完全由 .visible 类控制：
+        // 只有 .teach-complete-modal.visible 才 display:block；
         // 这里只摘类、不写内联 display，避免内联 none 永久压住 .visible，
         // 导致下一关完成时 teachLevelComplete() 加上 .visible 也显示不出来
         var tcm = document.getElementById("teachCompleteModal");
@@ -625,7 +626,7 @@ function onSeriesRowLeave() {
  */
 function onSeriesRowClick(ev, el) {
     if (ev && ev.target && ev.target.closest && ev.target.closest(".switch-toggle")) return;
-    // 宽屏鼠标已有 hover 气泡，点击不再重复切换
+    // 宽屏鼠标已有 hover 气泡，点击无需重复切换
     if (window.matchMedia && window.matchMedia("(hover: hover)").matches) return;
     if (!el || !el.dataset) return;
     showSeriesTip(el, seriesMineTipText(el.dataset.cat));
@@ -894,8 +895,8 @@ function setPre(d) {
         // 玩家主动选择自由模式：难度按钮从此按自由模式的外观处理
         isRefreshFreeGame = false;
         window._guideLockedDifficulty = null;
-        // 自由模式改用新参数模型：面板初值取 PRE.free，地雷种类数按
-        // type + 1 推导（普通雷 + 特殊雷种类），旧配比里的特殊雷总数不再参与
+        // 自由模式参数：面板初值取 PRE.free，地雷种类数按 type + 1 推导
+        // （普通雷 + 特殊雷种类），不使用特殊雷总数
         const pf = PRE.free;
         applyBoardParams({ size: pf.size, total: pf.total, kinds: pf.type + 1 });
         // 每次进入自由模式都回到正方形棋盘：矩形设置不跨会话残留
@@ -917,7 +918,7 @@ function setPre(d) {
         return;
     }
     isFreeMode = false;
-    // 选定预设难度后不再是"刷新后的自由局"，难度按钮恢复正常锁定外观
+    // 预设难度下难度按钮显示常规锁定外观（非"刷新后的自由局"）
     isRefreshFreeGame = false;
     window._guideLockedDifficulty = null;
     // 用预设整体覆盖棋盘参数，避免沿用上一局教学 5×5 或创造 15×15 的尺寸
@@ -1273,17 +1274,18 @@ function fmtTime(ms) {
     return `${String(Math.floor(ms / 6e4)).padStart(2, "0")}:${String(Math.floor(ms / 1e3) % 60).padStart(2, "0")}.${String(Math.floor(ms % 1e3 / 10)).padStart(2, "0")}`;
 }
 
-// 成绩列表的展示顺序：由易到难
+/* 成绩列表的展示顺序：由易到难 */
 const RECORD_DIFFS = [ "easy", "medium", "hard", "hell", "brain" ];
 
-// 成绩筛选模式：all = 全部（普通 + 硬核 + 俄罗斯方块），其余只显示单一玩法。
-// 仅本次会话有效，不写存档，刷新页面后回到「全部」。
+/* 成绩筛选模式：all = 全部（普通 + 硬核 + 俄罗斯方块），其余只显示单一玩法。
+ * 仅本次会话有效，不写存档，刷新页面后回到「全部」。 */
 let recordFilter = "all";
 
-// 允许的成绩筛选模式，与 index.html 里 .record-filter-tab 的 data-mode 一一对应
+/* 允许的成绩筛选模式，与 index.html 里 .record-filter-tab 的 data-mode
+ * 一一对应 */
 const RECORD_FILTER_MODES = [ "all", "classic", "hardcore", "tetris" ];
 
-// 各难度的图标与主题色：图标用于标签，颜色用于条目左侧的色条
+/* 各难度的图标与主题色：图标用于标签，颜色用于条目左侧的色条 */
 const RECORD_META = {
     easy: {
         icon: "😎",
@@ -1523,8 +1525,8 @@ const CHALLENGE_PANEL_ROWS = [ {
     fallbackName: "战术系列"
 } ];
 
-// 教学总关卡数：与 09-tutorial 的 TEACH_LEVELS.length（12）一致。
-// 教学只持久化「是否完成」，没有逐关进度，因此这里仅用于展示 12/12。
+/* 教学总关卡数：与 09-tutorial 的 TEACH_LEVELS.length（12）一致。
+ * 教学只持久化「是否完成」，没有逐关进度，因此这里仅用于展示 12/12。 */
 const CHALLENGE_TEACH_TOTAL = 12;
 
 /**
@@ -1658,7 +1660,7 @@ function renderChallengeList() {
 
         // 每行右侧的练习 / 挑战入口（教学行没有对应入口，不放按钮）
         // 基础挑战未完成时进入挑战，完成后才进入练习；练习走独立的练习入口：
-        // 顶部改为「XX练习」+ 退出按钮，不写挑战进度
+        // 顶部显示「XX练习」+ 退出按钮，不写挑战进度
         let action = "";
         if (row.key === "basic") {
             // 未完成基础挑战时入口回到挑战（startTutorial），避免误入
@@ -1703,16 +1705,16 @@ document.addEventListener("mouseover", e => {
     }
 }, true);
 
-// 飘落动画的定时器句柄，停止时需要清掉
+/* 飘落动画的定时器句柄，停止时需要清掉 */
 let _fallingInterval = null;
 
-// 庆祝是否处于播放中：用于防止重复启动与生成回调自我续命
+/* 庆祝是否处于播放中：用于防止重复启动与生成回调自我续命 */
 let _fallingActive = false;
 
-// 飘落使用的 emoji 池：全部是与通关、庆祝相关的表情
+/* 飘落使用的 emoji 池：全部是与通关、庆祝相关的表情 */
 const _FALLING_EMOJIS = [ "💣", "💡", "🎉", "🤯", "😎", "❤️", "🏆", "🎊", "🥳", "🤩", "🧐", "✌️", "💪", "🤙", "👌", "🤟", "👏", "🎖️", "👑" ];
 
-// 飘落节点的数量上限，保证长时间庆祝时 DOM 规模有界
+/* 飘落节点的数量上限，保证长时间庆祝时 DOM 规模有界 */
 const _MAX_FALLING_NODES = 120;
 
 /**
@@ -1838,7 +1840,7 @@ function showWinResult(variant, data) {
         modeIcon = "🎯";
         modeName = "经典模式";
     }
-    // 题目参数：棋盘尺寸 + 雷数 / 骨牌块数（不再展示参与的种类数）
+    // 题目参数：棋盘尺寸 + 雷数 / 骨牌块数（不含参与的种类数）
     let params = "棋盘 " + SR + "×" + SC;
     params += gameTetris ? " · 骨牌 " + G.max + " 块" : " · 总雷数 " + G.max;
     // 时间与次数只在预设难度 / 脑王两档出现；自由与题库码不记账
@@ -1847,7 +1849,7 @@ function showWinResult(variant, data) {
     // 自由 / 题库码 / 脑王保持「图标=结果、胶囊=玩法 / 题目来源」
     const isPreset = variant === "easy" || variant === "medium" ||
         variant === "hard" || variant === "hell";
-    // 次数行只用于预设难度：脑王复通的次数已写进标题，不再重复一行
+    // 次数行只用于预设难度：脑王复通的次数已写进标题，此行省略
     const showCount = showScore && variant !== "brain-first" &&
         variant !== "brain-repeat" && data.count > 0;
     // 题库码只有从题库码入口进入的题目才有原文，缺失时整块隐藏
@@ -1904,7 +1906,7 @@ function showWinResult(variant, data) {
 }
 
 /**
- * 关闭通关结果卡并开新局：卡上的按钮同时承担旧版「再来一局」的职责，
+ * 关闭通关结果卡并开新局：卡上的按钮同时承担「再来一局」的职责，
  * 先收起卡面与脑王庆祝，再交给 10-game 的 newGame() 走统一的重置 / 开局流程。
  * 新局沿用当前难度：预设难度重新进入「准备好了吗？」卡片，自由模式直接出题。
  * @sideeffect 隐藏 #win、复位 #winCard 类名、停止飘落并移除 brain-golden；
@@ -1920,7 +1922,7 @@ function closeWinResult() {
     if (card) card.className = "win-card";
     stopFallingEmoji();
     document.body.classList.remove("brain-golden");
-    // newGame 内部会播放确认音并完成 fullReset / 出题，这里不再重复播放
+    // newGame 内部会播放确认音并完成 fullReset / 出题，这里不重复播放
     if (typeof newGame === "function") {
         newGame();
     } else {
@@ -1972,7 +1974,7 @@ function checkWin() {
     // 两个条件缺一不可：雷的数量放满，且每格影响值与目标值逐格一致
     if (Object.keys(G.placed).length !== G.max) return;
     for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) if (G.p[r][c] !== G.tar[r][c]) return;
-    // 通过判定后立刻标记，后续任何重绘都不再进入结算流程
+    // 通过判定后立刻标记，后续任何重绘都不进入结算流程
     winSettled = true;
     // 先停表再结算，保证记录的是通关瞬间的用时
     stopTi();
@@ -2010,8 +2012,8 @@ function checkWin() {
 
 /* ---------- 14. 各类弹窗的关闭函数 ---------- */
 
-// 以下 closeXxx 函数统一作为弹窗的关闭入口：播放音效，再隐藏遮罩与对应弹窗，
-// 供页面按钮的 onclick 直接调用；各函数只负责自己那一个弹窗。
+/* 以下 closeXxx 函数统一作为弹窗的关闭入口：播放音效，再隐藏遮罩与对应弹窗，
+ * 供页面按钮的 onclick 直接调用；各函数只负责自己那一个弹窗。 */
 
 /** 关闭"脑王已解锁"提示框。 */
 function closeBrainUnlockedModal() {
@@ -2150,7 +2152,8 @@ function syncFullscreenBtn() {
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     btn.setAttribute("aria-label", on ? "退出全屏" : "进入全屏");
     btn.title = on ? "退出全屏" : "进入全屏";
-    // 进入全屏后用"重叠方框"表示退出，避免与普通状态混淆；文案用「还原」，与「全屏」等宽
+    // 进入全屏后用"重叠方框"表示退出，避免与普通状态混淆；
+    // 文案用「还原」，与「全屏」等宽
     if (icon) icon.textContent = on ? "🗗" : "⛶";
     if (label) label.textContent = on ? "还原" : "全屏";
 }
@@ -2197,7 +2200,7 @@ function toggleFullscreen() {
 }
 window.toggleFullscreen = toggleFullscreen;
 
-// 全屏状态可能由 Esc / F11 / 系统手势改变，统一监听各厂商事件后同步按钮
+/* 全屏状态可能由 Esc / F11 / 系统手势改变，统一监听各厂商事件后同步按钮 */
 [ "fullscreenchange", "webkitfullscreenchange", "MSFullscreenChange" ].forEach(function(ev) {
     document.addEventListener(ev, syncFullscreenBtn);
 });

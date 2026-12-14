@@ -25,7 +25,7 @@
  * ========================================================================== */
 
 /* ---------- 1. 影响值提示开关 ---------- */
-// 初始化时读取存档中的开关状态，未存过则默认关闭
+/* 初始化时读取存档中的开关状态，未存过则默认关闭 */
 let influenceHintOn = Store.get("mineInfluenceHint") === "true";
 
 /**
@@ -62,7 +62,7 @@ function setInfluenceHint(on, silent) {
 
 /**
  * 切换影响值提示开关（按钮 onclick 入口）。
- * 硬核模式下锁定该功能，改为询问是否退出硬核模式。
+ * 硬核模式下锁定该功能，点击时引导玩家确认是否退出硬核模式。
  */
 function toggleInfluenceHint() {
     // 骨牌局：实时影响被本局永久开启，点开关只给一句解释
@@ -123,10 +123,10 @@ window.syncInfluenceHintLockUI = syncInfluenceHintLockUI;
 window.releaseTetrisInfluenceLock = releaseTetrisInfluenceLock;
 
 /* ---------- 1.1 效果预览：拖拽落点预演 ---------- */
-// 初始化时读取存档中的开关状态：新存档默认开启，历史存档由下方一次性迁移补齐
+/* 初始化时读取存档中的开关状态：新存档默认开启，历史存档由下方一次性迁移补齐 */
 let effectPreviewOn = Store.get("mineEffectPreview") === "true";
 
-// 预览签名：记录当前正在预演"哪个雷型放在哪一格"，同一位置不重复结算
+/* 预览签名：记录当前正在预演"哪个雷型放在哪一格"，同一位置不重复结算 */
 let _previewSig = "";
 
 /**
@@ -153,7 +153,7 @@ function setEffectPreview(on, silent) {
  * 标记本身是受管 mine 前缀的附加键，不改变存档容器格式与二进制位段。 */
 (function migrateEffectPreviewDefault() {
     try {
-        // 已经迁移过：之后以玩家自己的开关值为准，不再覆盖
+        // 迁移完成后以玩家自己的开关值为准，不覆盖其设置
         if (Store.get("mineEffectPreviewDefaultOn_v1") === "true") return;
         setEffectPreview(true, true);
         Store.set("mineEffectPreviewDefaultOn_v1", "true");
@@ -164,7 +164,7 @@ function setEffectPreview(on, silent) {
 
 /**
  * 切换效果预览开关（按钮 onclick 入口）。
- * 硬核模式下锁定该功能，改为询问是否退出硬核模式。
+ * 硬核模式下锁定该功能，点击时引导玩家确认是否退出硬核模式。
  */
 function toggleEffectPreview() {
     if (gameHardcore) {
@@ -209,7 +209,7 @@ function syncHardcoreUI() {
         hcTip = "已开启：下一局生效（仅预设难度 / 自由模式）\n硬核局中地块提示将被锁定";
     }
     if (hint) hint.className = "switch-hint mode-tip-src";
-    // 说明文案改为悬浮气泡：内容同步到玩法行 data-tip，行内不再常驻占位
+    // 文案以悬浮气泡呈现：内容同步到玩法行 data-tip，行内不常驻占位
     let hcRow = document.getElementById("hardcoreRow");
     if (hcRow) hcRow.dataset.tip = hcTip;
     // 两项地块提示在本局为硬核时不可开启：只加锁定外观，点击仍给出退出提示
@@ -249,8 +249,8 @@ function applyGameHardcore() {
 
 /**
  * 硬核模式下试图开启地块提示时的统一出口：先询问是否退出硬核模式。
- * 确认后同时关闭"偏好"与"本局快照"：本局立即恢复三态配色（因此本局不再
- * 记入硬核成绩），然后才开启对应提示。
+ * 确认后同时关闭"偏好"与"本局快照"：本局立即恢复三态配色（因此本局
+ * 不计入硬核成绩），然后才开启对应提示。
  * @param {string} kind influence 表示实时影响，preview 表示效果预览
  * @sideeffect 打开通用确认弹窗；确认后退出硬核并开启对应提示
  */
@@ -405,7 +405,7 @@ function syncTetrisUI() {
         tetrisTip = "已开启：下一局生效（仅预设难度 / 自由模式）\n双击已放骨牌可旋转\n骨牌局「🔺实时影响」固定开启";
     }
     if (hint) hint.className = "switch-hint mode-tip-src";
-    // 说明文案改为悬浮气泡：内容同步到玩法行 data-tip，行内不再常驻占位
+    // 文案以悬浮气泡呈现：内容同步到玩法行 data-tip，行内不常驻占位
     let tetrisRow = document.getElementById("tetrisRow");
     if (tetrisRow) tetrisRow.dataset.tip = tetrisTip;
     // 棋盘配色与骨牌覆盖层由 CSS 中以 body.tetris-mode 限定的选择器接管
@@ -419,11 +419,11 @@ function syncTetrisUI() {
 /**
  * 同步右侧常驻 tips 列的摆放方式：桌面端默认绝对定位在棋盘右侧（不占排版
  * 宽度，棋盘保持页面居中）。同一时间只显示一张卡：经典等模式显示操作 tips
- * （蓝色），骨牌局改为显示骨牌 tips（红色），因此列宽固定 220，常规对局与
+ * （蓝色），骨牌局显示骨牌 tips（红色），因此列宽固定 220，常规对局与
  * 棋盘间距 18px。
  * 仅在极小棋盘的骨牌局里，单张骨牌卡仍可能纵向伸到地雷槽面板范围；此时按
  * 槽位右缘 + 12px 余量动态计算横向间距让整列右移避开槽位（间距需求过大时
- * 改为 tips-stack 堆叠）。右侧还要给「创造 / 设置」两个固定悬浮钮留出约
+ * 改用 tips-stack 堆叠）。右侧还要给「创造 / 设置」两个固定悬浮钮留出约
  * 62px，放不下时同样用 tips-stack 把 tips 列移到地雷槽下方。
  * 创造模式（主棋盘托盘隐藏）或棋盘未显示时移除 tips-stack 与动态间距。
  * @sideeffect 切换 body 的 tips-stack 类，必要时写入 tips 列的 `--tips-gap`
@@ -473,8 +473,9 @@ function syncBoardTipsPlacement() {
         stackBelowSlot();
         return;
     }
-    // 单卡列宽固定 220，先按常规 18px 间距判定侧边布局是否放得下
-    let colW = 220;
+    // 单卡列宽固定 220；提示列折叠后只剩展开胶囊，占位宽度收窄
+    let collapsed = !!(document.body && document.body.classList.contains("tips-collapsed"));
+    let colW = collapsed ? 96 : 220;
     let gap = 18;
     // 页面左右各 24px 内边距，棋盘居中后单侧可用空间 = (视口 - 内边距 - 棋盘宽) / 2
     let space = (vw - 48 - w) / 2;
@@ -505,6 +506,34 @@ function syncBoardTipsPlacement() {
     if (col) col.style.setProperty("--tips-gap", avoid + "px");
 }
 window.syncBoardTipsPlacement = syncBoardTipsPlacement;
+
+/**
+ * 应用提示列折叠状态：折叠后两张 tips 卡片隐藏，只保留「ℹ️ 提示」胶囊；
+ * 该状态由 body.tips-collapsed 驱动，布局宽度与显隐由样式表和上方函数共同处理。
+ * @param {boolean} on 是否折叠
+ * @sideeffect 切换 body.tips-collapsed 类
+ */
+function applyBoardTipsCollapsed(on) {
+    if (!document.body) return;
+    document.body.classList.toggle("tips-collapsed", !!on);
+}
+
+/**
+ * 折叠 / 展开提示列（× 与展开胶囊共用入口）。状态持久化到 Store 的
+ * mineTipsCollapsed 键（受管 mine 前缀进入附加 JSON），刷新后保持选择。
+ * @returns {boolean} 切换后的折叠状态
+ * @sideeffect 改写 body.tips-collapsed、Store 键并复算 tips 摆放
+ */
+function toggleBoardTips() {
+    let next = !(document.body && document.body.classList.contains("tips-collapsed"));
+    applyBoardTipsCollapsed(next);
+    try {
+        if (window.Store && Store.set) Store.set("mineTipsCollapsed", next ? "true" : "false");
+    } catch (e) {}
+    syncBoardTipsPlacement();
+    return next;
+}
+window.toggleBoardTips = toggleBoardTips;
 
 /**
  * 按当前模式计算本局骨牌快照：只有预设难度与自由模式继承全局偏好；
@@ -1041,6 +1070,44 @@ function appendInfluenceBadge(cell, cur, tar) {
 
     // 记录当前绘制遇到的未知雷型数量：一旦出现就跳过结果不变量校验
     var unknownTypes = 0;
+    // 本次绘制里新落子 / 删雷的坐标，用于触发棋盘柔光波纹（仅差量更新）
+    var pendingWave = null;
+
+    /*
+     * 在指定坐标播放一次棋盘柔光波纹：先清掉旧动画类并强制回流，保证连续落子
+     * 也能重新触发；只有自定义色系（根元素 data-rm-fx）与常规动效偏好下才播放。
+     * @param {HTMLElement} host 棋盘容器
+     * @param {boolean} enabled 本次绘制是否允许播放（整块重建 / 教学 / 创造时为 false）
+     * @sideeffect 写 host 上的 --rm-wave-* 变量与 rm-wave 类，并登记清理定时器
+     */
+    function flushPendingWave(host, enabled) {
+        var origin = pendingWave;
+        pendingWave = null;
+        if (!enabled || !origin || !host) return;
+        if (!document.documentElement.hasAttribute("data-rm-fx")) return;
+        if (typeof gameHardcore !== "undefined" && gameHardcore) return;
+        try {
+            if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        } catch (e) {}
+        var row = view.cells && view.cells[origin.r];
+        var el = row && row[origin.c];
+        if (!el) return;
+        // 棋子边界的中心即波纹圆心；host 在自定义色系下为 position:relative
+        var x = el.offsetLeft + el.offsetWidth / 2;
+        var y = el.offsetTop + el.offsetHeight / 2;
+        var size = Math.round(Math.max(host.offsetWidth, host.offsetHeight) * 1.2);
+        host.style.setProperty("--rm-wave-x", x + "px");
+        host.style.setProperty("--rm-wave-y", y + "px");
+        host.style.setProperty("--rm-wave-size", size + "px");
+        host.classList.remove("rm-wave");
+        void host.offsetWidth;
+        host.classList.add("rm-wave");
+        clearTimeout(host._rmWaveTimer);
+        host._rmWaveTimer = setTimeout(function () {
+            host.classList.remove("rm-wave");
+            host._rmWaveTimer = 0;
+        }, 1100);
+    }
 
     /**
      * 更新单个格子的全部视觉状态：三态背景、目标数字、地雷、影响值角标与
@@ -1123,6 +1190,11 @@ function appendInfluenceBadge(cell, cur, tar) {
             mineEl.style.display = "none";
             el.classList.remove("mine-here");
             el.classList.remove("just-dropped");
+        }
+        // 记录本次差量更新的落子 / 删雷点，用于触发棋盘柔光波纹
+        if (animate && prev !== type) {
+            if (!prev && type) pendingWave = { r: r, c: c };
+            else if (prev && !type && !pendingWave) pendingWave = { r: r, c: c };
         }
         el._mineType = type;
 
@@ -1224,6 +1296,7 @@ function appendInfluenceBadge(cell, cur, tar) {
         }
         // 每次绘制重新统计未知雷型
         unknownTypes = 0;
+        pendingWave = null;
         var fresh, r, c;
         try {
             // 结构可信时走差量更新；fresh 为 true 表示网格刚被整块重建
@@ -1254,6 +1327,7 @@ function appendInfluenceBadge(cell, cur, tar) {
                     }
                 }
             }
+            flushPendingWave(host, !fresh);
         } catch (e) {
             log("render:fatal", e);
             try {
@@ -1586,7 +1660,7 @@ window.rotateTetrisType = rotateTetrisType;
  * 因此用 body 级 fixed 容器 + 每格 fixed 定位的 i.tetro-cell 叠加在棋盘上方：
  * 超出棋盘的格子照常显示，也不挤占棋盘栅格与文档布局。 */
 
-// 覆盖层容器缓存；懒创建，页面无棋盘时不产生空节点
+/* 覆盖层容器缓存；懒创建，页面无棋盘时不产生空节点 */
 let _tetroOverlayEl = null;
 
 /**
@@ -1633,7 +1707,7 @@ window.hideTetroOverlay = hideTetroOverlay;
  * 以第一格左上角为原点按视口坐标摆放，超出棋盘的格子同样绘制。
  * 每格颜色通过内联 --tc 下发，锚点格加 .is-anchor 由样式表加深。
  * @sideeffect 可能创建 #tetroOverlay，覆盖其 display 与 innerHTML；
- *             非骨牌局 / 棋盘隐藏 / 无格子时改为收起
+ *             非骨牌局 / 棋盘隐藏 / 无格子时收起
  */
 function renderTetroOverlay() {
     // 非骨牌局：覆盖层不参与显示
@@ -1656,8 +1730,8 @@ function renderTetroOverlay() {
         return;
     }
     /* 用棋盘内容盒 + 首格布局尺寸计算网格原点，不能直接读首格 / 次格的
-       getBoundingClientRect()：骨牌落在第一行时，首格会播 just-dropped 缩放
-       动画，读到的 rect 带 transform，会把整盘覆盖层一起带偏。 */
+     * getBoundingClientRect()：骨牌落在第一行时，首格会播 just-dropped 缩放
+     * 动画，读到的 rect 带 transform，会把整盘覆盖层一起带偏。 */
     let cs = window.getComputedStyle(host);
     let padL = parseFloat(cs.paddingLeft) || 0;
     let padT = parseFloat(cs.paddingTop) || 0;
@@ -1713,8 +1787,8 @@ function renderTetroOverlay() {
 }
 window.renderTetroOverlay = renderTetroOverlay;
 
-// 视口滚动 / 缩放后棋盘的视口坐标会变：覆盖层按视口坐标摆放，必须重新对位。
-// 滚动事件不冒泡，用捕获阶段才能收到槽位等内部容器的滚动。
+/* 视口滚动 / 缩放后棋盘的视口坐标会变：覆盖层按视口坐标摆放，必须重新对位。
+ * 滚动事件不冒泡，用捕获阶段才能收到槽位等内部容器的滚动。 */
 window.addEventListener("scroll", function() {
     if (gameTetris) renderTetroOverlay();
 }, true);
@@ -1750,7 +1824,7 @@ function syncBoardVisibility() {
         s.style.display = "none";
         // 棋盘被隐藏时同步收起骨牌覆盖层，避免跨局残留
         if (typeof hideTetroOverlay === "function") hideTetroOverlay();
-        // 托盘随棋盘一起隐藏，tips 列不再需要侧边 / 堆叠判定
+        // 托盘随棋盘一起隐藏，tips 列无需侧边 / 堆叠判定
         if (typeof syncBoardTipsPlacement === "function") syncBoardTipsPlacement();
         return;
     }
@@ -1816,11 +1890,18 @@ refreshHardcoreStat();
  * 保证同步函数引用的节点查询与函数声明都已就绪。 */
 isTetrisMode = Store.get("mineTetrisMode") === "true";
 syncTetrisUI();
-// 启动时同步一次实时影响开关的锁定外观（此时 gameTetris 恒为 false）
+/* 启动时同步一次实时影响开关的锁定外观（此时 gameTetris 恒为 false） */
 syncInfluenceHintLockUI();
 
+/* ---------- 15.1 提示列折叠初始化 ----------
+ * 读取跨局偏好：折叠后 tips 卡片隐藏，只保留「ℹ️ 提示」展开胶囊。 */
+try {
+    applyBoardTipsCollapsed(Store.get("mineTipsCollapsed") === "true");
+} catch (e) {}
+if (typeof syncBoardTipsPlacement === "function") syncBoardTipsPlacement();
+
 /* ---------- 16. 玩法开关的说明气泡 ----------
- * 硬核 / 俄罗斯方块两个开关的说明文案改为悬浮（触屏点按）气泡：
+ * 硬核 / 俄罗斯方块两个开关的说明文案以悬浮（触屏点按）气泡呈现：
  * 文案由 syncHardcoreUI() / syncTetrisUI() 写入对应行的 data-tip，
  * 这里只负责在行上绑定显示 / 收起，复用 07-board 的统一气泡 #mineTipFixed。
  * 绑定发生在脚本加载时（脚本位于 body 末尾、DOM 已解析），气泡函数在运行时

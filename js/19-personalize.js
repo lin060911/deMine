@@ -1,23 +1,27 @@
 /* ==========================================================================
  * 模块 19 · 个性定制（js/19-personalize.js）
  *
- * 职责：读写「⚙️设置 → 👕个性定制」的三项外观偏好——页面动态背景、棋盘
- *       三态色系、普通雷 emoji；并把这些偏好实时作用到页面与棋盘。
+ * 职责：读写「⚙️设置 → 👕个性定制」的外观看好——页面动态背景、棋盘
+ *       三态色系、普通雷 emoji，以及 WebGL 背景的颜色是否跟随主题色；
+ *       并把这些偏好实时作用到页面与棋盘。
  * 依赖：Store（01-storage，minePersonalize 键）、M（04-mines，普通雷定义）、
- *       renderSlot / renderMineInfo（06-render / 05-generator，仅用于即时刷新）；
- *       DOM 中的 #bgChoiceGrid / #paletteChoiceGrid / #mineEmojiGrid。
+ *       renderSlot / renderMineInfo（06-render / 05-generator，仅用于即时刷新）、
+ *       RMShaderBG（20-webgl-bg，WebGL 背景引擎）；
+ *       DOM 中的 #bgChoiceGrid / #paletteChoiceGrid / #mineEmojiGrid / #bgThemeFollow。
  * 对外：window.RMPersonalize = { setBackground, setPalette, setMineEmoji,
- *       getState, reset }。
+ *       setThemeFollow, getState, reset }。
  * 设计要点：
  *   1) 三项偏好合并存为一条 JSON（键名以 mine 开头，自动进入受管杂项），
  *      不改变存档 schema / format / dataVersion。
  *   2) 背景场景按需构建：只有被选中的背景才创建 DOM / Canvas，切换时淡出
  *      旧场景并停止其动画循环，避免后台常驻十余个动画。
  *   3) 色系通过 :root 上的 --rm-cell-* 变量下发，不重写每条 .cell-* 规则；
- *      默认色系移除变量，回落到 style.css 第 75 段的原始配色。
+ *      默认色系移除变量与根元素上的主题标记，回落到 style.css 第 75 段的原始配色。
  *   3.1) 每组色系另配 8 个数字色（n1~n5 / n-1~n-3），按三态底色自动压深 /
  *      提亮到至少 3:1 对比度，写入 --rm-num-* 变量；默认色系不写变量，
  *      保留 .n1 ~ .n-3 的原有颜色。
+ *   3.2) 当前 10 组色系均保持原版平涂与数字色，不写根元素 data-rm-fx；
+ *      试作的新色系与整版动效已移除，相关样式 / 兼容清理代码留待复用。
  *   4) 普通雷只改 M.normal.e（名称仍是「普通雷」），并同步已渲染的
  *      .normal-bomb 节点与地雷图鉴，避免换 emoji 后旧棋盘不更新。
  *   5) 窄屏 / prefers-reduced-motion / 页面切后台时降低或暂停 Canvas 绘制。
@@ -27,49 +31,45 @@
     "use strict";
 
     var STORE_KEY = "minePersonalize";
-    var DEFAULT_STATE = { bg: "none", palette: "default", mineEmoji: "💣" };
+    var DEFAULT_STATE = { bg: "none", palette: "default", mineEmoji: "💣", themeFollow: true };
 
     /* ---------- 1. 候选数据 ---------- */
 
-    /* 背景清单：11 套动态背景取自「背景测试台.html」，另加 3 套淡色纯色（共 15 项含初始）；
-       none 表示恢复原始薄荷渐变页面，不创建任何场景节点。thumb 用于缩略图。 */
+    /* 背景清单：保留 5 套轻量背景（奶油白 / 雾蓝 / 樱花 / 幽灵 / 糖衣）与
+     * 6 套 WebGL 着色器背景（丝绸 / 隐现 / 极光 / 烟雾 / 波纹 / 月夜湖面），
+     * 加上初始共 12 项；6 套 WebGL 紧跟在初始之后。none 表示恢复原始薄荷
+     * 渐变页面，不创建任何场景节点。thumb 用于缩略图。 */
     var BG_DEFS = [
         { id: "none", name: "初始", en: "DEFAULT", tone: "light", type: "none", glyph: "💣",
           desc: "来扫雷吗", thumb: "linear-gradient(160deg,#c2e286,#b1e4b3 55%,#e8f4f8)" },
+        /* WebGL 着色器背景，见 js/20-webgl-bg.js */
+        { id: "silk", name: "丝绸", en: "SILK", tone: "dark", type: "shader", shader: "silk", glyph: "〰",
+          desc: "丝绸质感，鼠标可搅动", thumb: "linear-gradient(135deg,#071014,#e9514e 38%,#e2a33b 72%,#f6e7c1)" },
+        { id: "latent", name: "隐现", en: "LATENT", tone: "dark", type: "shader", shader: "latent", glyph: "▨",
+          desc: "隐现的像素光带", thumb: "linear-gradient(135deg,#070512,#4c1d95 35%,#0e7490 68%,#f472b6)" },
+        { id: "auroraLake", name: "极光", en: "AURORA LAKE", tone: "dark", type: "shader", shader: "aurora", glyph: "✦",
+          desc: "极光&湖面倒影", thumb: "linear-gradient(180deg,#04121c,#0a5c4a 34%,#22c55e 52%,#0b3d3a 76%,#06181c)" },
+        { id: "fog", name: "烟雾", en: "FOG VEIL", tone: "dark", type: "shader", shader: "fog", glyph: "☁",
+          desc: "浮尘微光", thumb: "linear-gradient(160deg,#0e0e1c,#3b3f88 48%,#b8c4ff 88%)" },
+        { id: "ripple", name: "波纹", en: "RIPPLE", tone: "dark", type: "shader", shader: "ripple", glyph: "≈",
+          desc: "泳池水光", thumb: "linear-gradient(160deg,#083344,#0e7490 40%,#67e8f9 72%,#fef3c7)" },
+        { id: "moon", name: "月夜湖面", en: "MOONLIGHT", tone: "dark", type: "shader", shader: "moon", glyph: "🌙",
+          desc: "月光、水面涟漪", thumb: "linear-gradient(180deg,#050b1a 0%,#0b2a5a 42%,#4070e6 68%,#0a2240 100%)" },
         { id: "solidCream", name: "奶油白", en: "CREAM", tone: "light", type: "css", flat: true,
           color: "#f7f3e8", effect: "dots", fx: "#d9d8b2", glyph: "☁️", desc: "奶油白，柔光波点", thumb: "#f7f3e8" },
-        { id: "solidMint", name: "薄荷绿", en: "MINT", tone: "light", type: "css", flat: true,
-          color: "#e8f3e6", effect: "grid", fx: "#8dce93", glyph: "🌿", desc: "薄荷绿，网格脉冲", thumb: "#e8f3e6" },
         { id: "solidMist", name: "雾蓝", en: "MIST", tone: "light", type: "css", flat: true,
           color: "#e8f0f7", effect: "bezier", fx: "#6f90c2", glyph: "🩵", desc: "雾蓝，贝特尔曲线", thumb: "#e8f0f7" },
-        { id: "aurora", name: "极光", en: "AURORA", tone: "dark", type: "css", glyph: "✦",
-          desc: "爱是一道光", thumb: "linear-gradient(160deg,#04121c,#0a5c4a 45%,#22c55e 70%,#a7f3d0)" },
-        { id: "starfield", name: "星空", en: "STARFIELD", tone: "dark", type: "canvas", glyph: "✧",
-          desc: "闪耀其中", thumb: "radial-gradient(1.2px 1.2px at 18% 28%,rgba(220,235,255,.95),transparent),radial-gradient(1.2px 1.2px at 72% 22%,rgba(147,197,253,.9),transparent),linear-gradient(160deg,#0a1740,#102a5c 55%,#07112e)" },
-        { id: "abyss", name: "浅海", en: "SUNLIT SHALLOWS", tone: "light", type: "canvas", glyph: "≈",
-          desc: "摸鱼中", thumb: "linear-gradient(180deg,#f0f9ff,#bae6fd 22%,#67e8f9 46%,#0891b2 80%,#0e7490)" },
         { id: "sakura", name: "樱花", en: "SAKURA", tone: "light", type: "canvas", glyph: "❀",
           desc: "秒速五厘米", thumb: "linear-gradient(160deg,#fff7ed,#fce7f3 50%,#f9a8d4)" },
-        { id: "rain", name: "黑客帝国", en: "DATA RAIN", tone: "dark", type: "canvas", glyph: "01",
-          desc: "什么是真实", thumb: "linear-gradient(180deg,#04150f,#0b3d2e 55%,#166534)" },
         { id: "ghosts", name: "幽灵", en: "MINE GHOSTS", tone: "dark", type: "css", glyph: "👻",
           desc: "你惊扰了它们", thumb: "linear-gradient(180deg,#0b1f3a,#1e3a8a 55%,#071426)" },
-        { id: "mint", name: "汽水", en: "MINT SODA", tone: "light", type: "canvas", glyph: "○",
-          desc: "薄荷、柠檬、气泡", thumb: "linear-gradient(160deg,#d1fae5,#a7f3d0 35%,#bae6fd 70%,#fef9c3)" },
         { id: "candy", name: "糖衣", en: "CANDY POP", tone: "light", type: "css", glyph: "🍬",
-          desc: "甜蜜陷阱", thumb: "linear-gradient(135deg,#f472b6,#facc15 38%,#22d3ee 68%,#a3e635)" },
-        { id: "neon", name: "霓虹", en: "NEON BEAMS", tone: "dark", type: "canvas", glyph: "⫻",
-          desc: "当心眼睛", thumb: "linear-gradient(135deg,#140a30,#db2777 35%,#06b6d4 70%,#a3e635)" },
-        { id: "forest", name: "萤火", en: "FIREFLY FOREST", tone: "dark", type: "css", glyph: "✳",
-          desc: "夜晚静悄悄", thumb: "linear-gradient(180deg,#0a3d2a,#0b4a35 55%,#84cc16)" },
-        { id: "rainforest", name: "晨光", en: "RAINFOREST", tone: "light", type: "css", glyph: "🍃",
-          desc: "雨林、阳光", thumb: "linear-gradient(180deg,#f0fdf4,#d9f99d 25%,#86efac 50%,#34d399 75%,#0f766e)" }
-
+          desc: "甜蜜陷阱", thumb: "linear-gradient(135deg,#f472b6,#facc15 38%,#22d3ee 68%,#a3e635)" }
     ];
 
-    /* 三态色系：default 沿用 style.css 的原始绿 / 黄 / 红；其余 13 组中，
-       1 组黑白灰 + 7 组影视色盘取自「色组测试台.html」，5 组为新增主题；high 对应「偏高」、
-       low 对应「偏低」、normal 对应「正确」。 */
+    /* 三态色系：default 沿用 style.css 的原始绿 / 黄 / 红；其余 9 组为精选影视 /
+     * 材质色盘，配色、数字色、平涂表面与选择卡全部保持原版。
+     * high 对应「偏高」、low 对应「偏低」、normal 对应「正确」。 */
     var PALETTES = [
         { id: "default", name: "经典", note: "绿 / 黄 / 红", strategy: "默认",
           normal: "#9fdf9f", low: "#fde68a", high: "#fca5a5" },
@@ -85,26 +85,18 @@
           normal: "#5B7AC2", low: "#F8E7B5", high: "#E39C92" },
         { id: "space2001", name: "《2001太空漫游》", note: "打开舱门，哈尔", strategy: "临床白 / 太空黑 / HAL 红",
           normal: "#E0E0E0", low: "#0B0B14", high: "#E5576C" },
-        { id: "yourname", name: "《你的名字。》", note: "君の名前は？", strategy: "彗星青蓝 / 夜蓝紫 / 结绳绯红",
-          normal: "#96C4DE", low: "#5B70C2", high: "#F1BBC7" },
         { id: "sailormoon", name: "《美少女战士》", note: "我要代表月亮，惩罚你！", strategy: "樱粉 / 金月 / 水手蓝",
           normal: "#E58FAC", low: "#F8E7B5", high: "#5B77C2" },
-        { id: "presswork", name: "印刷", note: "极简纸质", strategy: "纸灰 / 蓝 / 红",
-          normal: "#D6D2C9", low: "#5A8FC9", high: "#C95A5A" },
-        { id: "cherry", name: "樱花", note: "春樱冷暖", strategy: "粉白 / 樱红 / 雾蓝",
-          normal: "#F0D8DC", low: "#D4607A", high: "#8AA8C0" },
-        { id: "vaporwave", name: "蒸汽波", note: "霓虹梦境", strategy: "紫灰 / 天青 / 霓虹粉",
-          normal: "#9B8BB5", low: "#01CDFE", high: "#FF71CE" },
         { id: "ivory", name: "象牙", note: "古典", strategy: "象牙白 / 藏青 / 酒红",
           normal: "#E8E0D0", low: "#3A5A8A", high: "#A84A4A" },
         { id: "linglong", name: "玉玲珑", note: "绿意", strategy: "玉绿 / 琥珀 / 紫罗兰",
-          normal: "#A8D0B8", low: "#D0A050", high: "#9A7AB8" }   
+          normal: "#A8D0B8", low: "#D0A050", high: "#9A7AB8" }
     ];
 
 
     /* 色系配套数字色：每个色系一组基础色（n1~n5、负值 n-1~n-3），运行时按
-       三态底色自动压深 / 提亮，保证数字在三态格上都清晰；默认色系不配置，
-       继续沿用 style.css 中各 .n1 ~ .n-3 的原色。 */
+     * 三态底色自动压深 / 提亮，保证数字在三态格上都清晰；默认色系不配置，
+     * 沿用 style.css 中各 .n1 ~ .n-3 的原色。 */
     var PALETTE_NUMBERS = {
         spiderman: {
             n1: "#2f8fff", n2: "#ff3b3b", n3: "#ff6b6b", n4: "#1f4fd1", n5: "#8a1f1f",
@@ -126,25 +118,9 @@
             n1: "#7cc4ff", n2: "#ffffff", n3: "#ff4d4d", n4: "#a5d8ff", n5: "#b197fc",
             neg1: "#ffa94d", neg2: "#ff6b6b", neg3: "#ff3333"
         },
-        yourname: {
-            n1: "#4fc3f7", n2: "#ffd166", n3: "#ff6f91", n4: "#7c9cff", n5: "#b388ff",
-            neg1: "#ff9f43", neg2: "#ff6b6b", neg3: "#d81b60"
-        },
         sailormoon: {
             n1: "#4dabf7", n2: "#ffd43b", n3: "#ff6b9d", n4: "#74c0fc", n5: "#da77f2",
             neg1: "#ffa94d", neg2: "#ff8787", neg3: "#ff4d6d"
-        },
-        presswork: {
-            n1: "#0b6fa8", n2: "#0f8a5f", n3: "#c62828", n4: "#1a3d6d", n5: "#6d1b1b",
-            neg1: "#b26a00", neg2: "#a63a1f", neg3: "#8e1b1b"
-        },
-        cherry: {
-            n1: "#3f6fb0", n2: "#2f8f63", n3: "#d6336c", n4: "#2a5588", n5: "#8a2f45",
-            neg1: "#b5651d", neg2: "#c0392b", neg3: "#a61e4d"
-        },
-        vaporwave: {
-            n1: "#00e5ff", n2: "#39ff14", n3: "#ff2d95", n4: "#7a5cff", n5: "#ff6ec7",
-            neg1: "#ff9f1c", neg2: "#ff3860", neg3: "#ff00aa"
         },
         ivory: {
             n1: "#6fb0e0", n2: "#8fd39a", n3: "#ff8a8a", n4: "#a6c8ff", n5: "#e0a8ff",
@@ -160,28 +136,6 @@
         }
     };
 
-    var PALETTE_NUM_STYLE = {
-        spiderman: {
-            contrast: 4.5,
-            glow: "0 0 5px currentColor, 0 1px 0 rgba(0, 0, 0, .35)"
-        },
-        presswork: {
-            contrast: 4.5,
-            glow: "0 1px 0 rgba(255, 255, 255, .5), 0 1px 2px rgba(0, 0, 0, .18)"
-        },
-        cherry: {
-            contrast: 4.5,
-            glow: "0 0 6px rgba(255, 255, 255, .55)"
-        },
-        vaporwave: {
-            contrast: 4.5,
-            glow: "0 0 4px rgba(0, 229, 255, .95), 0 0 9px rgba(255, 45, 149, .8), 0 0 14px rgba(122, 92, 255, .5)"
-        },
-        yourname: {
-            contrast: 4.5,
-            glow: "0 0 6px rgba(255, 255, 255, .55), 0 0 2px rgba(0, 0, 0, .15)"
-        }
-    };
 
     /* 数字位与三态位的组合表：生成 --rm-num-<数字>-<状态> 变量，CSS 侧
        以 .cell-<状态>.n<数字> .cell-num 读取。 */
@@ -257,7 +211,8 @@
         return null;
     }
 
-    var state = { bg: DEFAULT_STATE.bg, palette: DEFAULT_STATE.palette, mineEmoji: DEFAULT_STATE.mineEmoji };
+    var state = { bg: DEFAULT_STATE.bg, palette: DEFAULT_STATE.palette, mineEmoji: DEFAULT_STATE.mineEmoji,
+        themeFollow: DEFAULT_STATE.themeFollow };
     (function readSaved() {
         var saved = null;
         try {
@@ -267,7 +222,15 @@
         if (typeof saved.bg === "string" && findBg(saved.bg)) state.bg = saved.bg;
         if (typeof saved.palette === "string" && findPalette(saved.palette)) state.palette = saved.palette;
         if (typeof saved.mineEmoji === "string" && findEmoji(saved.mineEmoji)) state.mineEmoji = saved.mineEmoji;
+        if (typeof saved.themeFollow === "boolean") state.themeFollow = saved.themeFollow;
     })();
+
+    /* 传给 WebGL 背景引擎的三个主题色（当前地块三态色系）；关闭主题色变化时为 null。 */
+    function themeColorsForBg() {
+        if (!state.themeFollow) return null;
+        var p = findPalette(state.palette) || PALETTES[0];
+        return [ p.normal, p.low, p.high ];
+    }
 
     function persist() {
         try {
@@ -350,27 +313,29 @@
     }
 
     /**
-     * 把一组数字基础色适配到当前三态底色。
-     * 浅 / 中亮度底色统一压深（L=30 起），深色底统一提亮（L=82 起），
-     * 色相与饱和度保持不变；对比度不足 3:1 时继续调整，最后兜底黑 / 白。
+     * 把一组数字基础色适配到当前三态底色，输出更耐看的字体颜色：
+     * 保留原色相以便区分数字，但限制饱和度过高导致的荧光感；
+     * 浅 / 中亮度底色压深（L=31 起），深色底提亮（L=80 起），
+     * 并以 4.5:1 对比度为目标继续调整，最后兜底黑 / 白。
      * @param {string} baseHex 数字基础色
      * @param {string} bgHex 该状态的地块底色
      * @returns {string} 适配后的 #rrggbb
      */
     function numberInk(baseHex, bgHex, minContrast) {
-        var min = minContrast || 3;
+        var min = minContrast || 4.5;
         var bgLum = luminance(bgHex);
         var darkText = bgLum > 0.16;
         var hsl = hexToHsl(baseHex);
-        var l = darkText ? 30 : 82;
+        var sat = Math.min(hsl[1], darkText ? 68 : 80);
+        var l = darkText ? 31 : 80;
         var step = darkText ? -1 : 1;
-        var out = hslToHex(hsl[0], hsl[1], l);
+        var out = hslToHex(hsl[0], sat, l);
         var guard = 0;
-        while (contrastRatio(out, bgHex) < min && guard < 100) {
+        while (contrastRatio(out, bgHex) < min && guard < 120) {
             l += step;
-            if (l <= 0) { l = 0; out = hslToHex(hsl[0], hsl[1], 0); break; }
-            if (l >= 100) { l = 100; out = hslToHex(hsl[0], hsl[1], 100); break; }
-            out = hslToHex(hsl[0], hsl[1], l);
+            if (l <= 0) { l = 0; out = hslToHex(hsl[0], sat, 0); break; }
+            if (l >= 100) { l = 100; out = hslToHex(hsl[0], sat, 100); break; }
+            out = hslToHex(hsl[0], sat, l);
             guard++;
         }
         if (contrastRatio(out, bgHex) < min) {
@@ -769,7 +734,7 @@
         el.setAttribute("data-bg", def.id);
         el.style.display = "none";
         var canvas = null;
-        if (def.type === "canvas") {
+        if (def.type === "canvas" || def.type === "shader") {
             canvas = make("canvas", "bg-canvas");
             el.appendChild(canvas);
         } else if (def.id === "aurora") buildAurora(el);
@@ -848,6 +813,7 @@
             }
             activeSceneEl = null;
             stopEffect();
+            if (window.RMShaderBG) RMShaderBG.stop();
             document.body.classList.remove("custom-bg", "bg-tone-dark", "bg-tone-light", "bg-flat");
             if (bgStage) {
                 bgStage.style.display = "none";
@@ -886,19 +852,62 @@
         if (silent) {
             setTimeout(function () { entry.el.classList.remove("no-transition"); }, 80);
         }
-        if (def.type === "canvas") startEffect(def);
-        else stopEffect();
+        if (def.type === "canvas") {
+            if (window.RMShaderBG) RMShaderBG.stop();
+            startEffect(def);
+        } else if (def.type === "shader") {
+            stopEffect();
+            if (window.RMShaderBG) RMShaderBG.start(entry.canvas, def.shader, themeColorsForBg());
+        } else {
+            stopEffect();
+            if (window.RMShaderBG) RMShaderBG.stop();
+        }
     }
 
     /* ---------- 5. 三态色系与普通雷 ---------- */
 
     var rootStyle = document.documentElement.style;
+    var NATURAL_LIGHT = [ 255, 249, 238 ];   // 自然的暖白高光
+    var NATURAL_SHADE = [ 22, 24, 34 ];      // 自然的冷调暗部
+
+    /* 解析 #rgb / #rrggbb / #rrggbbaa，返回 { r, g, b, a }；透明度为 0~1。 */
+    function parseColor(hex) {
+        var h = String(hex || "").replace("#", "").trim();
+        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        var a = 1;
+        if (h.length === 8) {
+            var av = parseInt(h.slice(6, 8), 16);
+            a = isFinite(av) ? av / 255 : 1;
+            h = h.slice(0, 6);
+        }
+        return {
+            r: parseInt(h.slice(0, 2), 16) || 0,
+            g: parseInt(h.slice(2, 4), 16) || 0,
+            b: parseInt(h.slice(4, 6), 16) || 0,
+            a: a
+        };
+    }
+
+    /* 把颜色与目标 RGB 混合，保留原透明度，返回可用于 CSS 的 rgba()。
+     * 用于由三态主色派生高光 / 暗部渐变，保证带透明度的色盘不被写实。 */
+    function mixToCss(hex, target, amount) {
+        var c = parseColor(hex);
+        var t = amount == null ? 0.5 : amount;
+        var r = Math.round(c.r + (target[0] - c.r) * t);
+        var g = Math.round(c.g + (target[1] - c.g) * t);
+        var b = Math.round(c.b + (target[2] - c.b) * t);
+        var a = Math.round(c.a * 1000) / 1000;
+        return "rgba(" + r + ", " + g + ", " + b + ", " + a + ")";
+    }
 
     function clearPaletteVars() {
         var names = [ "--rm-cell-valid", "--rm-cell-low", "--rm-cell-over",
+            "--rm-cell-valid-hi", "--rm-cell-valid-lo",
+            "--rm-cell-low-hi", "--rm-cell-low-lo",
+            "--rm-cell-over-hi", "--rm-cell-over-lo",
             "--rm-cell-valid-stroke", "--rm-cell-low-stroke", "--rm-cell-over-stroke",
             "--rm-cell-ink-valid", "--rm-cell-ink-low", "--rm-cell-ink-over",
-            "--rm-num-glow" ];
+            "--rm-fx-a", "--rm-fx-b", "--rm-fx-opacity", "--rm-fx-speed" ];
         // 数字色变量共 8 位 × 3 态，切换色系 / 回到默认时一并清除
         NUMBER_SLOTS.forEach(function (slot) {
             PALETTE_STATES.forEach(function (st) {
@@ -908,11 +917,15 @@
         names.forEach(function (name) {
             rootStyle.removeProperty(name);
         });
+        // 根元素上的主题标记同时决定表面渐变与连片动效是否启用
+        document.documentElement.removeAttribute("data-rm-palette");
+        document.documentElement.removeAttribute("data-rm-fx");
     }
 
     function applyPalette(id) {
         var p = findPalette(id) || findPalette("default");
         state.palette = p.id;
+        if (window.RMShaderBG) RMShaderBG.setPalette(themeColorsForBg());
         clearPaletteVars();
         if (p.id === "default") return;
         rootStyle.setProperty("--rm-cell-valid", p.normal);
@@ -924,12 +937,27 @@
         rootStyle.setProperty("--rm-cell-ink-valid", inkFor(p.normal));
         rootStyle.setProperty("--rm-cell-ink-low", inkFor(p.low));
         rootStyle.setProperty("--rm-cell-ink-over", inkFor(p.high));
+        if (p.fx) {
+            // 只有带专属动效的色系启用渐变表面与整版连片动效；
+            // 用户指定保留的 10 组完全不写这些标记，维持原始平涂观感
+            rootStyle.setProperty("--rm-cell-valid-hi", mixToCss(p.normal, NATURAL_LIGHT, 0.24));
+            rootStyle.setProperty("--rm-cell-valid-lo", mixToCss(p.normal, NATURAL_SHADE, 0.10));
+            rootStyle.setProperty("--rm-cell-low-hi", mixToCss(p.low, NATURAL_LIGHT, 0.24));
+            rootStyle.setProperty("--rm-cell-low-lo", mixToCss(p.low, NATURAL_SHADE, 0.10));
+            rootStyle.setProperty("--rm-cell-over-hi", mixToCss(p.high, NATURAL_LIGHT, 0.24));
+            rootStyle.setProperty("--rm-cell-over-lo", mixToCss(p.high, NATURAL_SHADE, 0.10));
+            document.documentElement.setAttribute("data-rm-palette", p.id);
+            document.documentElement.setAttribute("data-rm-fx", p.fx.kind);
+            rootStyle.setProperty("--rm-fx-a", p.fx.a);
+            rootStyle.setProperty("--rm-fx-b", p.fx.b);
+            rootStyle.setProperty("--rm-fx-opacity", String(p.fx.opacity));
+            rootStyle.setProperty("--rm-fx-speed", p.fx.speed + "s");
+        }
 
-        // 数字专项色：每个色系 8 个基础色，按三态底色逐格适配后写入变量
+        // 数字专项色：每个色系 8 个基础色，按三态底色逐格适配后写入变量；
+        // 不再输出数字光晕变量，数字清晰度完全由字体颜色本身保证
         var numbers = PALETTE_NUMBERS[p.id];
         if (!numbers) return;
-        var numStyle = PALETTE_NUM_STYLE[p.id] || {};
-        var minContrast = numStyle.contrast || 3;
         PALETTE_STATES.forEach(function (st) {
             var bg = p[st.color];
             NUMBER_SLOTS.forEach(function (slot) {
@@ -937,11 +965,10 @@
                 if (!base) return;
                 rootStyle.setProperty(
                     "--rm-num-" + slot.var + "-" + st.key,
-                    numberInk(base, bg, minContrast)
+                    numberInk(base, bg, 4.5)
                 );
             });
         });
-        if (numStyle.glow) rootStyle.setProperty("--rm-num-glow", numStyle.glow);
     }
 
     /* 更新页面上所有普通雷图标的文字；只改叶子节点，避免破坏卡片结构 */
@@ -974,6 +1001,7 @@
 
     var bgGrid = document.getElementById("bgChoiceGrid");
     var bgName = document.getElementById("bgChoiceName");
+    var themeFollowBtn = document.getElementById("bgThemeFollow");
     var paletteGrid = document.getElementById("paletteChoiceGrid");
     var paletteName = document.getElementById("paletteChoiceName");
     var emojiGrid = document.getElementById("mineEmojiGrid");
@@ -1021,6 +1049,10 @@
         if (paletteName) paletteName.textContent = p ? p.name : "经典";
         var e = findEmoji(state.mineEmoji);
         if (emojiName) emojiName.textContent = e ? e.name : "经典炸弹";
+        if (themeFollowBtn) {
+            themeFollowBtn.setAttribute("aria-checked", state.themeFollow ? "true" : "false");
+            themeFollowBtn.title = state.themeFollow ? "背景颜色跟随地块三态色系" : "背景使用自带配色";
+        }
     }
 
     function buildBgGrid() {
@@ -1031,6 +1063,8 @@
             btn.type = "button";
             btn.setAttribute("data-bg-id", def.id);
             btn.title = def.name + " · " + def.desc;
+            // WebGL 动态背景带专属着色器特效，选择卡用金色描边标出
+            if (def.type === "shader") btn.classList.add("is-special");
             var thumb = make("span", "bg-choice-thumb");
             thumb.style.background = def.thumb;
             var glyph = make("span", "bg-choice-glyph");
@@ -1055,7 +1089,10 @@
             var btn = make("button", "pal-choice");
             btn.type = "button";
             btn.setAttribute("data-palette-id", p.id);
-            btn.title = p.name + " · " + p.note;
+            btn.setAttribute("data-fx", p.fx ? p.fx.kind : "none");
+            btn.title = p.name + " · " + p.note + (p.fx ? " · " + p.fx.label : "");
+            // 仅带整版动效的色系使用金色选择卡；保留色系维持原样式
+            if (p.fx) btn.classList.add("is-special");
             var strip = make("span", "pal-choice-strip");
             [ p.normal, p.low, p.high ].forEach(function (hex) {
                 var i = make("i");
@@ -1118,6 +1155,13 @@
             persist();
             return true;
         },
+        setThemeFollow: function (on) {
+            state.themeFollow = !!on;
+            if (window.RMShaderBG) RMShaderBG.setPalette(themeColorsForBg());
+            syncUI();
+            persist();
+            return true;
+        },
         setMineEmoji: function (emoji) {
             if (!findEmoji(emoji)) return false;
             applyMineEmoji(emoji, false);
@@ -1126,15 +1170,17 @@
             return true;
         },
         getState: function () {
-            return { bg: state.bg, palette: state.palette, mineEmoji: state.mineEmoji };
+            return { bg: state.bg, palette: state.palette, mineEmoji: state.mineEmoji, themeFollow: state.themeFollow };
         },
         reset: function () {
             state.bg = DEFAULT_STATE.bg;
             state.palette = DEFAULT_STATE.palette;
             state.mineEmoji = DEFAULT_STATE.mineEmoji;
+            state.themeFollow = DEFAULT_STATE.themeFollow;
             activateBackground(state.bg, false);
             applyPalette(state.palette);
             applyMineEmoji(state.mineEmoji, false);
+            if (window.RMShaderBG) RMShaderBG.setPalette(themeColorsForBg());
             syncUI();
             persist();
         }
@@ -1143,6 +1189,11 @@
     buildBgGrid();
     buildPaletteGrid();
     buildEmojiGrid();
+    if (themeFollowBtn) {
+        themeFollowBtn.addEventListener("click", function () {
+            window.RMPersonalize.setThemeFollow(!state.themeFollow);
+        });
+    }
     applyPalette(state.palette);
     applyMineEmoji(state.mineEmoji, true);
     activateBackground(state.bg, true);
@@ -1154,6 +1205,7 @@
         resizeTimer = setTimeout(function () {
             var def = findBg(activeBgId);
             if (def && def.type === "canvas" && activeSceneEl) startEffect(def);
+            else if (def && def.type === "shader" && activeSceneEl && window.RMShaderBG) RMShaderBG.resize();
         }, 220);
     });
 

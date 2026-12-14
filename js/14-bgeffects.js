@@ -40,7 +40,7 @@
      */
     function spawnMineGhost() {
         if (!container) return;
-        // 自定义背景生效时场景层已替代默认氛围，不再生成幽灵节点
+        // 自定义背景生效时由场景层替代默认氛围，不生成幽灵节点
         if (document.body && document.body.classList.contains("custom-bg")) return;
         let el = document.createElement("div");
         el.className = "bg-mine-ghost";

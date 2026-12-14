@@ -21,12 +21,13 @@
 
 /* ---------- 1. 扩展点占位与新游戏主流程 ---------- */
 
-// 扩展点占位：需要替换全局函数的模块可把原实现挂在这里；未安装钩子时为 null
+/* 扩展点占位：需要替换全局函数的模块可把原实现挂在这里；未安装钩子时为 null */
 let _origDrop = null;
 
 let _origDel = null;
 
-// 启动时按当前进度设置默认棋盘参数：原有四系列未全完成用入门档，全部完成用标准档
+/* 启动时按当前进度设置默认棋盘参数：原有四系列未全完成用入门档，
+ * 全部完成用标准档 */
 applyStandardParams();
 
 /**
@@ -40,7 +41,8 @@ function newGame() {
     AudioFX.confirm();
     fullReset();
     if (isPresetDifficulty(diff) && !isFreeMode && !isTutorialMode) {
-        // 先套用预设参数并确定本局玩法快照，待开始卡片要显示当前模式（经典 / 硬核 / 骨牌）
+        // 先套用预设参数并确定本局玩法快照，
+        // 待开始卡片要显示当前模式（经典 / 硬核 / 骨牌）
         applyPresetParams(diff);
         applyGameHardcore();
         if (typeof applyGameTetris === "function") applyGameTetris();
@@ -197,15 +199,15 @@ function clearAll() {
 
 /* ---------- 4. 页面事件接线与首屏启动 ---------- */
 
-// 「新游戏」按钮：13-achievements 安装钩子时会包装此处理器，用于统计连点
+/* 「新游戏」按钮：13-achievements 安装钩子时会包装此处理器，用于统计连点 */
 document.getElementById("reset").onclick = newGame;
 
-// 「清空放置」按钮（位于地雷槽内部底部）：同样属于可被钩子替换的入口
+/* 「清空放置」按钮（位于地雷槽内部底部）：同样属于可被钩子替换的入口 */
 document.getElementById("slotClearBtn").onclick = clearAll;
 
 /**
  * 首屏启动：渲染记录表、雷种信息与系列开关，发放脑王解锁提示，
- * 然后自动开第一局；访问记忆不再在首屏弹窗，改由玩家开始游玩后写入。
+ * 然后自动开第一局；访问记忆由玩家开始游玩后写入。
  * @sideeffect 读写 Store 中的脑王提示标记，并触发第一局游戏。
  */
 window.onload = () => {
@@ -245,7 +247,7 @@ document.addEventListener("dragstart", function(e) {
 
 /**
  * 访问记忆：hasVisitedBefore 表示「进来玩过」，welcomeLastShown 记录最近一次
- * 进入游玩的本地日期。两者都只在玩家真正开始游玩后写入，不再由弹窗维护。
+ * 进入游玩的本地日期。两者都只在玩家真正开始游玩后写入。
  * @sideeffect 读写 hasVisitedBefore / welcomeLastShown 两个持久化键
  */
 let _visitMarked = false;
@@ -260,8 +262,8 @@ function markVisited() {
     if (Store.get("welcomeLastShown") !== today) Store.set("welcomeLastShown", today);
 }
 
-// 启动界面转场结束会派发 rm:playstarted：此刻玩家才真正进入游玩，
-// 在事件里补写访问记忆；页面内只写一次，重复派发不会重复落盘
+/* 启动界面转场结束会派发 rm:playstarted：此刻玩家才真正进入游玩，
+ * 在事件里补写访问记忆；页面内只写一次，重复派发不会重复落盘 */
 document.addEventListener("rm:playstarted", markVisited);
 
 window.addEventListener("load", function() {

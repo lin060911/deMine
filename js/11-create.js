@@ -24,21 +24,21 @@
 
 /* ---------- 1. 创造模式状态与尺寸约束 ---------- */
 
-// 是否已进入创造模式；currentBoardKind 依据它判断棋盘归属
+/* 是否已进入创造模式；currentBoardKind 依据它判断棋盘归属 */
 let createModeActive = false;
 
-// 画布行列数：侧栏可调，真正生效前会被 clampSize 夹到合法区间
+/* 画布行列数：侧栏可调，真正生效前会被 clampSize 夹到合法区间 */
 let createRows = 10;
 
 let createCols = 10;
 
-// 已放地雷：键为 "行,列"，值为雷种键；创造棋盘的一切展示都由此派生
+/* 已放地雷：键为 "行,列"，值为雷种键；创造棋盘的一切展示都由此派生 */
 let createPlaced = {};
 
-// 最近一次渲染得到的期望值矩阵快照（与 createPlaced 同源），供扩展读取
+/* 最近一次渲染得到的期望值矩阵快照（与 createPlaced 同源），供扩展读取 */
 let createdTarget = [];
 
-// 画布尺寸下限 / 上限，以及格数上限：格数上限用于约束渲染与解析开销
+/* 画布尺寸下限 / 上限，以及格数上限：格数上限用于约束渲染与解析开销 */
 const CREATE_MIN = 4;
 
 const CREATE_MAX = 20;
@@ -191,7 +191,7 @@ function prepareCreateParams() {
     if (s2) s2.value = 10;
     showCreateError("");
 }
-// 暴露到全局，供 HTML 的侧栏开关与外部入口直接调用
+/* 暴露到全局，供 HTML 的侧栏开关与外部入口直接调用 */
 window.prepareCreateParams = prepareCreateParams;
 
 /**
@@ -227,7 +227,7 @@ function startCreateBoard() {
     enterCreateMode();
     initCreateBoard();
 }
-// 暴露到全局，供其他模块或控制台一键生成创造棋盘
+/* 暴露到全局，供其他模块或控制台一键生成创造棋盘 */
 window.startCreateBoard = startCreateBoard;
 
 /**
@@ -320,7 +320,7 @@ function createMove(fromKey, r, c) {
     refreshCreateInfoBar();
 }
 
-// 最近一次落子的格子键：渲染时据此给该格附加一次落子动画
+/* 最近一次落子的格子键：渲染时据此给该格附加一次落子动画 */
 let _createLastDropKey = null;
 
 /**
@@ -717,7 +717,7 @@ function clearPuzzleInput() {
 
 /* ---------- 7. 接管全局重置与新游戏入口 ---------- */
 
-// 先保存原始实现：包装函数只在前后追加创造模式相关处理，原逻辑保持不动
+/* 先保存原始实现：包装函数只在前后追加创造模式相关处理，原逻辑保持不动 */
 const _origFullReset = fullReset;
 
 const _origNewGame = newGame;

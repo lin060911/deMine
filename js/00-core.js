@@ -22,7 +22,7 @@ var RM = window.RM || {};
 window.RM = RM;
 
 /* 程序标识串：仅随日志输出，用于问题定位，不参与任何游戏逻辑 */
-RM.VERSION = "1.6.3";
+RM.VERSION = "1.6.8";
 
 /* 程序英文名：页脚署名、存档导出与导入校验统一使用这一写法 */
 RM.APP_NAME = "ReverseMinesweeper";
@@ -47,15 +47,16 @@ RM.ACH_IDS = [
     "hidden_slide", "hidden_chaos", "hidden_flawless", "hidden_eco", "free_20x20",
     "brain_slow", "bgm_adjust", "new_game_spam", "crazy_thursday", "hidden_grass",
     "hidden_icecream", "hidden_highvalue", "hidden_lowvalue", "hidden_teatime",
-    /* 1.4.0 扩展：新成就只能追加在末尾，位序必须与 13-achievements 的数据表一致 */
+    /* 第二批成就（扑克牌 / 硬核 / 全类型）：新成就只能追加在末尾，
+     * 位序必须与 13-achievements 的数据表一致 */
     "unlock_poker", "hard_first", "hc_first", "hc_10",
     "hc_easy", "hc_medium", "hc_hard", "hc_hell", "hc_brain",
     "hidden_hc_free_20", "all_types_used", "create_all_types",
     "hidden_free_26", "hidden_fullscreen", "hidden_savemanage",
     "hidden_free_5x5", "hidden_del_100",
-    /* 1.5.2 扩展：俄罗斯方块玩法成就，只能追加在末尾；
-       位序必须与 13-achievements.js 数据表末尾的 8 条完全一致，
-       位图字节数由本数组长度推导（70 条 → 9 字节，见 01-storage 的 DATA_VERSION 兼容分支）。 */
+    /* 俄罗斯方块玩法成就：只能追加在末尾，位序必须与 13-achievements.js
+     * 数据表末尾的 8 条完全一致；位图字节数由本数组长度推导
+     * （70 条 → 9 字节，见 01-storage 的 DATA_VERSION 兼容分支）。 */
     "Tetris_first", "Tetris_10", "Tetris_easy", "Tetris_medium",
     "Tetris_hard", "Tetris_hell", "Tetris_brain", "hidden_Tetris_free_20"
 ];
@@ -146,15 +147,15 @@ RM.onError = function(where, err) {
 /* ---------- 4. 棋盘参数与预设难度 ---------- */
 
 /* 当前棋盘参数：S 为正方形边长，SR / SC 为行数与列数，T 为总雷数。
- * 预设难度、教学与系列挑战沿用旧配比：TY 为特殊雷种类数、SP 为特殊雷数量；
- * 自由模式改用新模型：K 为地雷种类数（含普通雷，范围 1 ~ min(26, T)），
- * 自由模式不再使用 SP。只允许 applyBoardParams 写入。
+ * 预设难度、教学与系列挑战使用 TY（特殊雷种类数）与 SP（特殊雷数量）配比；
+ * 自由模式使用 K（地雷种类数，含普通雷，范围 1 ~ min(26, T)），不使用 SP。
+ * 只允许 applyBoardParams 写入。
  * 初始值取入门档（8×8 / 4 雷 / 3 种），四个原有系列挑战全部完成后由
  * applyStandardParams 切到标准档（10×10 / 6 雷 / 4 种）。 */
 let S = 8, SR = 8, SC = 8, T = 4, TY = 2, SP = 3, K = 3;
 
 /* 自由模式参数面板是否展开为"单独设置行 / 列"的矩形棋盘模式。
- * 收起时 SR = SC = S；展开时 S 不再参与棋盘尺寸，只在收起时作为基准值。 */
+ * 收起时 SR = SC = S；展开时 S 不参与棋盘尺寸计算，只在收起时作为基准值。 */
 let freeRectExpanded = false;
 
 /* 各参数的允许区间：size / sr / sc 为边长与行列数，total 为总雷数，
@@ -214,9 +215,8 @@ const PRE = {
 };
 
 /* 俄罗斯方块模式的骨牌块数：按预设难度独立配置（开发者参数）。
- * 取值为该难度一局的骨牌总数；自由模式与题库码题目沿用当前总雷数。
- * 历史规则「ceil(总雷数 × 2/3)」只是本表初值的来源，现在逐档独立，
- * 调整某一难度的推理量时直接改对应数字即可，不再依赖比例公式。
+ * 取值为该难度一局的骨牌总数；自由模式与题库码题目取当前总雷数。
+ * 各档独立取值，不受比例公式约束：调整某一难度的推理量时直接改对应数字。
  * 约束：最终块数会被收敛到 1 ~ SR×SC（锚点格不可重复）。 */
 const TETRIS_PIECE_COUNT = {
     easy: 4,
@@ -282,8 +282,8 @@ const STD_PARAM_FULL = {
 
 /**
  * 判断四个原有非基础系列挑战是否全部完成（对应系列均已解锁）。
- * 扑克牌系列是后续新增的扩展系列，不参与标准参数档位的判定，
- * 避免已经在用标准档的玩家因新增系列而回退到入门档。
+ * 扑克牌系列是扩展系列，不参与标准参数档位的判定，避免使用标准档的玩家
+ * 因扩展系列未完成而回退到入门档。
  * @returns {boolean} 全部完成返回 true；存储尚未就绪时按未完成处理
  */
 function allSeriesChallengesDone() {
@@ -326,7 +326,7 @@ function applyBoardParams(p) {
 
 /**
  * 按当前 DOM 结构刷新参数显示：自由模式面板用 size / sr / sc / total / kinds，
- * 旧版预设面板的 type / spec 若仍存在也一并同步，缺失的节点直接跳过。
+ * 旧版预设面板的 type / spec 存在时一并同步，缺失的节点直接跳过。
  * @sideeffect 写入 #size / #sr / #sc / #total / #kinds / #type / #spec 的文本
  */
 function syncBoardParamDisplays() {
@@ -346,7 +346,7 @@ window.syncBoardParamDisplays = syncBoardParamDisplays;
 function applyStandardParams() {
     applyBoardParams(allSeriesChallengesDone() ? STD_PARAM_FULL : STD_PARAM_INTRO);
 }
-// 挂到 window 上，供内联事件与其他脚本按全局函数调用
+/* 挂到 window 上，供内联事件与其他脚本按全局函数调用 */
 window.applyStandardParams = applyStandardParams;
 
 /**
@@ -396,7 +396,7 @@ let isFreeMode = false;
 let isRefreshFreeGame = false;
 
 /* 是否开启「硬核模式」：跨局偏好，存在存档 mineHardcoreMode。
- * 开启后主棋盘只按题面数字上色（数字格灰白 / 0 格蓝），不再随局面变化；
+ * 开启后主棋盘只按题面数字上色（数字格灰白 / 0 格蓝），不随局面变化；
  * 地块提示两项开关被锁定；预设难度与自由模式的成绩记入独立的硬核成绩。
  * 教学棋盘与创造棋盘使用各自的渲染路径，不受该标记影响。 */
 let isHardcoreMode = false;
@@ -458,7 +458,7 @@ let tutorialStep = 0;
 /* 是否处于教学演示中：教学局不计成绩、不触发成就 */
 let isTutorialMode = false;
 
-/* 是否处于「练习」模式：从已完成的挑战进入，顶部进度条改为
+/* 是否处于「练习」模式：从已完成的挑战进入，顶部进度条显示
  * 「XX练习」+ 退出按钮；练习局不写挑战进度、不触发解锁，
  * 退出后回到标准参数的新局。由 setupTutorialBoard 按进入入口显式赋值。 */
 let isPracticeMode = false;

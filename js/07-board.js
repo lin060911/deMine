@@ -19,10 +19,10 @@
 
 /* ---------- 1. 放置模式常量与当前棋盘判定 ---------- */
 
-// 用户偏好键：只保存「拖拽 / 点选」这一项选择
+/* 用户偏好键：只保存「拖拽 / 点选」这一项选择 */
 const PLACE_MODE_KEY = "placeMode_v1";
 
-// 当前放置模式："drag" 为拖拽，"click" 为点选；页面启动时由 Store 覆盖
+/* 当前放置模式："drag" 为拖拽，"click" 为点选；页面启动时由 Store 覆盖 */
 window._placeMode = "drag";
 
 /**
@@ -83,6 +83,9 @@ function applyBoardMetrics(board, rows, cols) {
     board.style.gridTemplateColumns = `repeat(${cols},${cs}px)`;
     // 同步到 CSS 变量，样式表里的间距与边框按同一基准换算
     board.style.setProperty("--cell-size", cs + "px");
+    // 棋盘行列数供三态色系的整版动效还原版面级图案坐标
+    board.style.setProperty("--rm-rows", String(rows));
+    board.style.setProperty("--rm-cols", String(cols));
     // 缓存到 dataset，重绘格子时不必再次测量视口
     board.dataset.cellSize = cs;
 }
@@ -447,13 +450,14 @@ function bindSlotItemDrag(div, t, kind) {
     div.onclick = function() {
         if (!full) toggleSelectedType(kind, t);
     };
-    // 效果说明气泡：窄屏点按选中即显示，宽屏触屏长按；卡片可能被重复绑定，内部保证幂等
+    // 效果说明气泡：窄屏点按选中即显示，宽屏触屏长按；
+    // 卡片可能被重复绑定，内部保证幂等
     bindSlotItemTip(div);
 }
 
 /* ---- 地雷卡效果说明气泡：body 级固定定位，避免被槽位 overflow 裁剪 ---- */
 
-// 复用的气泡节点；懒创建，避免脚本加载时 body 尚未就绪
+/* 复用的气泡节点；懒创建，避免脚本加载时 body 尚未就绪 */
 let _mineTipEl = null;
 
 /**
@@ -526,7 +530,7 @@ function hideMineTip() {
     if (_mineTipEl) _mineTipEl.style.display = "none";
 }
 
-// 页面滚动（含槽位自身滚动）或视口尺寸变化时收起气泡，避免气泡与卡片位置脱节
+/* 页面滚动（含槽位自身滚动）或视口尺寸变化时收起气泡，避免气泡与卡片位置脱节 */
 window.addEventListener("scroll", hideMineTip, true);
 window.addEventListener("resize", hideMineTip);
 
@@ -587,7 +591,8 @@ function bindSlotItemTip(div) {
     div.addEventListener("pointerup", endHold);
     div.addEventListener("pointercancel", endHold);
     div.addEventListener("pointerleave", endHold);
-    // 窄屏：点按卡片（click 在卡片自身的选中切换之后触发）→ 选中即显示，取消选中即收起
+    // 窄屏：点按卡片（click 在卡片自身的选中切换之后触发），
+    // 选中即显示，取消选中即收起
     div.addEventListener("click", function() {
         if (window.innerWidth > 700) return;
         if (div.classList.contains("selected")) showMineTip(div); else hideMineTip();
@@ -600,7 +605,7 @@ function bindSlotItemTip(div) {
     div.addEventListener("dragstart", hideMineTip);
 }
 
-// 窄屏"点空白处收起气泡"的全局监听是否已安装
+/* 窄屏"点空白处收起气泡"的全局监听是否已安装 */
 let _mineTipOutsideBound = false;
 
 /**
@@ -727,7 +732,7 @@ window.openSettingSidebar = function() {
     sb.classList.add("open");
 };
 
-// 脚本加载时即读取用户上次选择的模式，避免每次刷新都重置
+/* 脚本加载时即读取用户上次选择的模式，避免每次刷新都重置 */
 initPlaceMode();
 
 /* ---------- 7. 视口尺寸自适应 ---------- */
@@ -767,8 +772,8 @@ window.addEventListener("resize", function() {
 
 /* ---------- 8. 触屏拖拽的会话状态与工具函数 ---------- */
 
-// 触屏交互模型：指针按下 → 可能进入长按删除；越过阈值 → 激活拖动 → 抬起落子。
-// 同一时刻只维护一个会话对象 st，其余手指的下按事件直接忽略。
+/* 触屏交互模型：指针按下 → 可能进入长按删除；越过阈值 → 激活拖动 → 抬起落子。
+ * 同一时刻只维护一个会话对象 st，其余手指的下按事件直接忽略。 */
 (function initPointerDrag() {
     // 移动超过该距离才判定为拖拽，避免点按时的轻微手抖被识别成拖动
     const MOVE_THRESHOLD = 6;
@@ -1085,7 +1090,7 @@ window.addEventListener("resize", function() {
                     now - lastTap.time <= DOUBLE_TAP_MS) {
                     // 清空记录重新计数，避免第三下继续触发
                     lastTap = null;
-                    // 俄罗斯方块局：双击改为绕锚点旋转已放置骨牌（删除仍用长按 / 右键）；
+                    // 俄罗斯方块局：双击绕锚点旋转已放置骨牌（删除仍用长按 / 右键）；
                     // 经典局保持双击删除
                     if (gameTetris && s.kind === "main" && typeof rotateTetroOnDouble === "function") {
                         rotateTetroOnDouble(s.r, s.c);
@@ -1172,7 +1177,7 @@ function placeTetroAt(kind, cell, type, rot) {
         return x === type;
     }).length;
     if (used >= (G.pool[type] || 0)) return false;
-    // 总块数上限：达到 G.max 后不再允许放置
+    // 总块数上限：达到 G.max 后不允许放置
     if (Object.keys(G.placed).length >= G.max) return false;
     G.placed[key] = type;
     G.rot[key] = rot == null ? ((tetroRot && tetroRot[type]) || 0) : ((rot % 4) + 4) % 4;
@@ -1302,7 +1307,7 @@ function removeTetroAt(r, c) {
     render();
 }
 
-/* ---------- 俄罗斯方块：已放置骨牌的旋转与"双击"防误触 ---------- */
+/* ---------- 11. 俄罗斯方块：已放置骨牌的旋转与"双击"防误触 ---------- */
 /* 双击（桌面 dblclick / 触屏双击）已放置的骨牌时绕其锚点顺时针旋转。
  * 桌面单击会立即放置一块新骨牌，因此双击的第一下可能正好在骨牌身上落了一块：
  * 这里记录最近一次"单击放置"，双击时若命中同一锚点就先撤销那块误放的骨牌，

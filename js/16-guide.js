@@ -647,7 +647,7 @@
         // ⓪ 启动界面期间不出现引导：小手只指向游玩态的控件
         if (document.body && document.body.classList.contains("startup")) return null;
         // ① 首次访问：进入游玩后先把玩家引到主按钮「🧐教学」；
-        //    引导结束时 persist 会写入 welcome-start，之后不再出现
+        //    引导结束时 persist 写入 welcome-start，此后保持隐藏
         if (window.RM_FIRST_VISIT && !hasSeen("welcome-start")) {
             var tutorialBtn = $("tutorialBtn");
             if (tutorialBtn && visible(tutorialBtn)) {

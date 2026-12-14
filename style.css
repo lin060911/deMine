@@ -1073,8 +1073,9 @@ body.brain-golden .bg-mine-ghost {
 
 /* ===== 9. 通关结果卡 ===== */
 /* 全屏压暗遮罩 + 居中结果卡；卡面主色由 --win-accent / --win-accent-2 /
-   --win-surface / --win-chip 决定，按难度变体在 .variant-* 中覆盖，脑王两档统一走金色。
-   卡面与卡内色块一律使用不透明纯色，不使用渐变或透明底色。 */
+   --win-surface / --win-chip 决定，按难度变体在 .variant-* 中覆盖，
+   脑王两档统一走金色。卡面与卡内色块一律使用不透明纯色，
+   不使用渐变或透明底色。 */
 
 .win {
     position: fixed;
@@ -1776,7 +1777,8 @@ body.brain-golden .bg-mine-ghost {
         box-shadow .25s ease;
 }
 
-/* 五个入口按功能区分配色：绿 = 规则，蓝 = 信息，金 = 记录，青绿 = 创造，黑 = 设置 */
+/* 五个入口按功能区分配色：绿 = 规则，蓝 = 信息，金 = 记录，
+   青绿 = 创造，黑 = 设置 */
 .rule-sidebar-toggle {
     background: linear-gradient(180deg, #5ad878, #2da84a);
     box-shadow: 0 6px 18px rgba(45, 168, 74, .32), 0 1px 0 rgba(255, 255, 255, .35) inset;
@@ -2005,7 +2007,8 @@ body:has(.info-sidebar.open, .achievement-sidebar.open, .rule-sidebar.open,
 }
 
 /* ===== 19. 难度预设 ===== */
-/* 难度色阶：绿 = 简单、橙 = 中等、红 = 困难、紫 = 地狱、虹彩 = 脑王，颜色即难度 */
+/* 难度色阶：绿 = 简单、橙 = 中等、红 = 困难、紫 = 地狱、虹彩 = 脑王，
+   颜色即难度 */
 .preset-row {
     display: flex;
     flex-wrap: nowrap;
@@ -2520,7 +2523,8 @@ body:has(.info-sidebar.open, .achievement-sidebar.open, .rule-sidebar.open,
 }
 
 /* ===== 24. 输入与按钮 ===== */
-/* 口令输入区：输入框 + 蓝色确认 / 红色清除，聚焦时用 3px 主色光环代替默认 outline */
+/* 口令输入区：输入框 + 蓝色确认 / 红色清除，
+   聚焦时用 3px 主色光环代替默认 outline */
 .puzzle-input-group {
     display: flex;
     gap: 8px;
@@ -2615,7 +2619,8 @@ body:has(.info-sidebar.open, .achievement-sidebar.open, .rule-sidebar.open,
 }
 
 /* ===== 25. 操作方式与滑杆 ===== */
-/* 操作方式与音量：分段控件 + 原生 range，滑块描边用蓝色（BGM）/ 绿色（音效）区分 */
+/* 操作方式与音量：分段控件 + 原生 range，
+   滑块描边用蓝色（BGM）/ 绿色（音效）区分 */
 /* 分段控件：容器内缩 3px 形成凹槽，选中项用主色填充表示当前操作方式 */
 .mode-switch {
     display: flex;
@@ -4001,7 +4006,8 @@ body.drag-mode .cell.mine-here {
 }
 
 /* ===== 34. 确认框与导入框 ===== */
-/* 确认与导入框：在通用弹窗外壳上按语义分色（蓝 = 主操作、红 = 危险、绿 = 合并） */
+/* 确认与导入框：在通用弹窗外壳上按语义分色
+   （蓝 = 主操作、红 = 危险、绿 = 合并） */
 .rm-confirm-overlay { z-index: 1300 !important; }
 .rm-confirm-modal { z-index: 1301 !important; }
 .rm-overlay-top { z-index: 1200 !important; }
@@ -4745,7 +4751,8 @@ body.drag-mode .cell.mine-here {
 
 /* ===== 38. 系列挑战入口（高亮统一由引导层 #guideLayer 提供） ===== */
 /* ===== 39. 主界面布局骨架 ===== */
-/* 布局包装层：设为 display: contents，使标题、按钮、棋盘成为 body 的直接 flex 子项 */
+/* 布局包装层：设为 display: contents，
+   使标题、按钮、棋盘成为 body 的直接 flex 子项 */
 .hero,
 .hud,
 .hud-meta,
@@ -6799,7 +6806,7 @@ body > footer.sidebar-version {
  *   记录栏 / 弹窗的视觉语言，不覆盖前面已有的选择器。
  * ========================================================================== */
 
-/* ----- 57.1 挑战完成情况面板（08-ui.js renderChallengeList） ----- */
+/* ---- 57.1 挑战完成情况面板（08-ui.js renderChallengeList） ---- */
 #challengeList {
     display: flex;
     flex-direction: column;
@@ -6885,7 +6892,7 @@ body > footer.sidebar-version {
     background: #cbd5e0;
 }
 
-/* ----- 57.2 💾设置 → 存档状态行（15-boot.js 写入 #saveHint） ----- */
+/* ---- 57.2 💾设置 → 存档状态行（15-boot.js 写入 #saveHint） ---- */
 .save-hint b {
     color: var(--rm-ink);
 }
@@ -6921,7 +6928,7 @@ body > footer.sidebar-version {
     background: rgba(66, 153, 225, .12);
 }
 
-/* ----- 57.3 📄存档详情弹窗（15-boot.js 运行时创建） ----- */
+/* ---- 57.3 📄存档详情弹窗（15-boot.js 运行时创建） ---- */
 .rm-detail-overlay {
     position: fixed;
     inset: 0;
@@ -7123,7 +7130,7 @@ body > footer.sidebar-version {
     font-weight: 600;
 }
 
-/* ----- 57.4 小屏适配 ----- */
+/* ---- 57.4 小屏适配 ---- */
 @media (max-width: 700px) {
     .rm-detail-modal {
         width: 92vw;
@@ -8711,7 +8718,7 @@ body > footer.sidebar-version {
     letter-spacing: .08em;
 }
 
-/* 组标题已经承担分隔作用，组内第一行不再重复画顶部分隔线 */
+/* 组标题已经承担分隔作用，组内第一行不画顶部分隔线 */
 #seriesSwitchList .series-group-title + .switch-row {
     border-top: none;
 }
@@ -9159,7 +9166,7 @@ body.hc-mode #board .cell-num {
 /* ---- 66.6 状态行在创造 / 预设待开局时隐藏 ----
    .hud-meta 在 39 段被设为 display:contents（其子项直接参与 body 布局），
    因此"隐藏状态行"的规则必须写在它之后才能生效；这里放在文件末尾统一处理，
-   避免像旧版那样在前后两处写同一选择器、靠书写顺序互相覆盖。
+   避免在前后两处写同一选择器、靠书写顺序互相覆盖。
    状态行包含计时、已放置 / 总雷数与硬核准确数，创造模式与预设确认态下
    两套数据不应同时出现。 */
 body:has(.create-mode-panel.visible) .hud-meta,
@@ -9370,9 +9377,9 @@ body:has(.preset-start-card:not([style*="none"])) .hud-meta {
 }
 
 /* ==========================================================================
-   70. V1.5.0 · 俄罗斯方块玩法 / 成绩筛选
+   70. 俄罗斯方块玩法 / 成绩筛选
    --------------------------------------------------------------------------
-   位置：V1.5.0 新增样式，接在 69 段之后；只新增选择器，不改动前面任何规则。
+   位置：接在 69 段之后；只新增选择器，不改动前面任何规则。
    覆盖四块内容：
      70.1 难度弹窗「🎲 玩法」的俄罗斯方块开关（与硬核开关同骨架，紫色系）
      70.2 记录栏成绩筛选标签（全部 / 经典 / 硬核 / 俄罗斯方块）
@@ -9718,7 +9725,7 @@ body:has(.preset-start-card:not([style*="none"])) .hud-meta {
     }
 }
 
-/* 超窄屏：筛选标签换行成两行两列，按钮等分，不再压缩文字 */
+/* 超窄屏：筛选标签换行成两行两列，按钮等分，不压缩文字 */
 @media (max-width: 380px) {
     .record-filter-tabs {
         flex-wrap: wrap;
@@ -9745,8 +9752,8 @@ body:has(.preset-start-card:not([style*="none"])) .hud-meta {
 }
 
 /* ---- 70.7 动效偏好 ----
-   37 段的全局 reduce 规则已把动画/过渡压到 0，这里只对本段新增的
-   旋转按钮与筛选标签做一次显式声明，避免以后局部规则覆盖全局设置。 */
+   37 段的全局 reduce 规则把动画/过渡压到 0，这里只对旋转按钮与筛选标签
+   做一次显式声明，避免局部规则覆盖全局设置。 */
 @media (prefers-reduced-motion: reduce) {
     .record-filter-tab,
     .mine-item.tetro-item .tetro-rotate {
@@ -9755,13 +9762,13 @@ body:has(.preset-start-card:not([style*="none"])) .hud-meta {
 }
 
 /* ==========================================================================
-   70.8 ~ 70.11 · V1.5.1 补充改动（不升版本号）
+   70.8 ~ 70.11 补充说明
    --------------------------------------------------------------------------
-   70.8 玩法开关说明改为悬浮气泡（隐藏常驻 .switch-hint）
-   70.9 「游戏选择」弹窗各分区还原为设置栏同款独立白底卡片
-   70.10 「准备好了吗？」待开始卡片重做：模式胶囊 + 参数摘要 + 现代按钮
+   70.8 玩法开关说明以悬浮气泡呈现（隐藏常驻 .switch-hint）
+   70.9 「游戏选择」弹窗各分区使用设置栏同款独立白底卡片
+   70.10 「准备好了吗？」待开始卡片：模式胶囊 + 参数摘要 + 现代按钮
    70.11 窄屏适配
-   本段只新增选择器与对末段组件的覆盖，不改动前面已发布版本的规则。
+   本段只新增选择器与对末段组件的覆盖，不改动前面各段的规则。
    ========================================================================== */
 
 /* ---- 70.8 玩法开关说明气泡 ----
@@ -9781,7 +9788,7 @@ body:has(.preset-start-card:not([style*="none"])) .hud-meta {
 }
 
 /* ---- 70.9 「游戏选择」弹窗：分区独立卡片 ----
-   第 29 段把弹窗内的 .sidebar-section 抹平成了无卡片的分组；V1.5.1 起还原为
+   与第 29 段的无卡片分组不同，本段把弹窗内的 .sidebar-section 设为
    与设置栏一致的白底圆角卡片，让「难度挑战 / 系列开关 / 玩法 / 成绩入口」各自
    成为显眼的独立板块。 */
 .game-modal-body {
@@ -9995,7 +10002,7 @@ body:has(.preset-start-card:not([style*="none"])) .hud-meta {
 }
 
 /* ==========================================================================
-   71. V1.5.2 · 俄罗斯方块视觉改版 / 右侧常驻操作提示
+   71. 俄罗斯方块视觉规格 / 右侧常驻操作提示
    --------------------------------------------------------------------------
    71.1 骨牌透明度与锚点辨识度（棋盘覆盖层 + 槽位预览）
    71.2 桌面端「棋盘 + 右侧 tips」布局，1100px 以下改为上下堆叠
@@ -10038,7 +10045,8 @@ body.tetris-mode .tetro-overlay .tetro-cell.is-anchor {
    骨牌局（body.tetris-mode）改为显示红色「俄罗斯方块模式tips」并隐藏操作 tips
    （两张卡不叠加，避免纵向两张卡把右侧空间挤得过满）。
    极小棋盘的骨牌局里单张骨牌卡仍可能纵向伸到地雷槽范围，横向间距由
-   06-render.js#syncBoardTipsPlacement() 按地雷槽右缘动态让开，避免被槽位面板遮挡。
+   06-render.js#syncBoardTipsPlacement() 按地雷槽右缘动态让开，
+   避免被槽位面板遮挡。
    tips 列只在主棋盘托盘可见时出现（创造 / 待开局 / 加载中随托盘一起隐藏）。 */
 .board-row {
     display: flex;
@@ -10091,7 +10099,8 @@ body.tips-stack .board-tips-col {
     text-align: left;
 }
 
-/* 骨牌 tips 只在骨牌局显示；操作 tips 默认常驻，但骨牌局改为隐藏（不叠加两张卡） */
+/* 骨牌 tips 只在骨牌局显示；操作 tips 默认常驻，骨牌局改为隐藏
+   （不叠加两张卡） */
 .tetris-tips {
     display: none;
 }
@@ -10134,6 +10143,10 @@ body.tetris-mode .ops-tips {
 }
 
 .board-tips-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     color: #b03030;
     font-size: 13px;
     font-weight: 800;
@@ -10201,9 +10214,83 @@ body.tetris-mode .ops-tips {
     color: #5c7591;
 }
 
+/* ---- 71.2.1 提示列折叠：卡片右上角 × 与折叠后的展开胶囊 ---- */
+.board-tips-x {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin: -2px -3px -2px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .72);
+    color: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    opacity: .55;
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.board-tips-x:hover {
+    opacity: 1;
+    background: #fff;
+}
+
+.board-tips-x:focus-visible {
+    outline: 2px solid rgba(47, 127, 235, .5);
+    outline-offset: 2px;
+}
+
+.board-tips-reopen {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid rgba(47, 127, 235, .24);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--rm-blue-deep);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: var(--rm-shadow-xs);
+}
+
+.board-tips-reopen:hover {
+    background: #f3f8ff;
+}
+
+.board-tips-reopen:focus-visible {
+    outline: 2px solid rgba(47, 127, 235, .5);
+    outline-offset: 2px;
+}
+
+body.tips-collapsed #boardTipsCol {
+    width: fit-content;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    align-items: flex-start;
+}
+
+body.tips-collapsed #boardTipsCol > .board-tips {
+    display: none;
+}
+
+body.tips-collapsed #boardTipsCol > .board-tips-reopen {
+    display: inline-flex;
+}
+
 /* ---- 71.3 代表色：紫 → 红 ----
    只替换「模式级」紫色：开关、提示文字、成绩筛选、成绩子行、待开始卡片与
-   玩法分区底色。紫色 fallback 一并改为红色，避免个别节点缺 --tc 时回退成紫。 */
+   玩法分区底色。紫色 fallback 同样使用红色，避免个别节点缺 --tc 时回退成紫。 */
 #HardcoreSection #tetrisToggle:not(.on) {
     background: #fdeaea;
     box-shadow: inset 0 1px 3px rgba(160, 64, 64, .12);
@@ -10218,8 +10305,8 @@ body.tetris-mode .ops-tips {
     color: #c0392b;
 }
 
-/* 玩法分区（硬核 + 俄罗斯方块）底色改为中性蓝白，标题用钢蓝；
-   骨牌行不再把整块分区染成紫色，改用开关与卡片上的红色强调 */
+/* 玩法分区（硬核 + 俄罗斯方块）底色为中性蓝白，标题用钢蓝；
+   骨牌局只用开关与卡片上的红色强调，不把整块分区染成紫色 */
 .game-modal-body #HardcoreSection {
     background: linear-gradient(180deg, #ffffff, #f7fbff);
     border-color: rgba(74, 134, 200, .16);
@@ -10234,7 +10321,7 @@ body.tetris-mode .ops-tips {
     box-shadow: 0 2px 8px rgba(229, 72, 77, .28);
 }
 
-/* 成绩卡内的俄罗斯方块子行：由青绿改为与代表色一致的红色 */
+/* 成绩卡内的俄罗斯方块子行：使用与代表色一致的红色 */
 #achRecordList > .record-item .record-tet {
     border-top-color: rgba(192, 57, 43, .30);
 }
@@ -10491,7 +10578,8 @@ body.tetris-mode .ops-tips {
     }
 }
 
-/* 收起态的点击入口：铺满胶囊，图标 + 「音乐」文案，字号 / 颜色与「全屏」按钮一致 */
+/* 收起态的点击入口：铺满胶囊，图标 + 「音乐」文案，
+   字号 / 颜色与「全屏」按钮一致 */
 .bili-launcher {
     position: absolute;
     z-index: 2;
@@ -10573,8 +10661,10 @@ body.tetris-mode .ops-tips {
 
 /* ---- 72.2 面板内容 ---- */
 
-/* 桌面布局：左列「画面 + 当前曲目」，右列整高歌单；总宽 = 380 + 12 + 300 + 28 内边距，
-   总高 320 = 214 画面 + 12 间距 + 66 曲目卡 + 28 内边距（与 bilibili2.html 一致） */
+/* 桌面布局：左列「画面 + 当前曲目」，右列整高歌单；
+   总宽 = 380 + 12 + 300 + 28 内边距，
+   总高 320 = 214 画面 + 12 间距 + 66 曲目卡 + 28 内边距
+   （与 bilibili2.html 一致） */
 .bili-content {
     position: absolute;
     inset: 0;
@@ -10957,7 +11047,7 @@ body.tetris-mode .ops-tips {
 }
 
 /* ==========================================================================
- * 73. 移动端右上角胶囊按钮尺寸统一（V1.5.4）
+ * 73. 移动端右上角胶囊按钮尺寸统一
  *   73.1 ≤700px：全屏 / 音乐两个按钮统一为 64×32
  * 约束：只覆盖 59.1（.rm-fullscreen-btn）与 72.1（.bili-stage）在窄屏下的
  *       尺寸与间距；桌面端 72×36 与展开态面板尺寸不变，图标 + 文字水平居中。
@@ -11022,10 +11112,10 @@ body.tetris-mode .ops-tips {
     overflow: hidden;
     background:
         radial-gradient(circle at 50% 36%,
-            rgba(255, 255, 255, .97) 0%,
-            rgba(255, 255, 255, .82) 32%,
-            rgba(233, 246, 238, .66) 60%,
-            rgba(214, 238, 246, .46) 100%);
+            rgba(255, 255, 255, .84) 0%,
+            rgba(255, 255, 255, .54) 32%,
+            rgba(233, 246, 238, .3) 60%,
+            rgba(214, 238, 246, .14) 100%);
     transition: opacity .22s ease;
 }
 
@@ -11039,9 +11129,9 @@ body.tetris-mode .ops-tips {
     border-radius: 50%;
     background:
         radial-gradient(closest-side,
-            rgba(255, 255, 255, .95),
-            rgba(190, 236, 176, .42) 46%,
-            rgba(120, 200, 236, .16) 72%,
+            rgba(255, 255, 255, .76),
+            rgba(190, 236, 176, .3) 46%,
+            rgba(120, 200, 236, .1) 72%,
             transparent 100%);
     filter: blur(18px);
     transform: translate(-50%, -50%);
@@ -11383,7 +11473,7 @@ body.play-in #board {
         padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
     }
 
-    /* 手机端底部由侧栏工具栏占据，页脚不再单独显示，避免与按钮重叠 */
+    /* 手机端底部由侧栏工具栏占据，页脚不单独显示，避免与按钮重叠 */
     body.playing footer.sidebar-version {
         display: none;
     }
@@ -11482,7 +11572,7 @@ body.playing:has(.create-mode-panel.visible) .panel {
 
 /* ---- 74.6.3 状态行：留在正常流内，与棋盘 / 地雷槽一起竖直居中 ---- */
 
-/* 已放置雷数（含硬核准确数、计时器）不再 fixed 到顶部：作为居中块的第一个
+/* 已放置雷数（含硬核准确数、计时器）参与流内排布：作为居中块的第一个
    流内组件，与棋盘、地雷槽（以及教学进度条 / 退出条）整块对准视口中线 */
 body.playing:not(.startup) .hud-stats {
     position: static;
@@ -11574,7 +11664,7 @@ body.playing footer.sidebar-version {
     }
 
     /* 主按钮条下方同一排：全屏贴左侧（top 57 = 8+41+8、left 8），
-       音乐贴右侧（top 57、right 8）；两者分居左右不再相邻 */
+       音乐贴右侧（top 57、right 8）；两者分居左右，互不相邻 */
     body.playing:not(.startup) .rm-fullscreen-btn {
         top: max(57px, calc(env(safe-area-inset-top, 0px) + 57px));
         left: max(8px, env(safe-area-inset-left, 0px));
@@ -11586,7 +11676,7 @@ body.playing footer.sidebar-version {
         right: max(8px, env(safe-area-inset-right, 0px));
     }
 
-    /* 页脚在 74.4 中已对 ≤700px 隐藏（底部让给侧栏工具栏），此处不再显示 */
+    /* 页脚在 74.4 中已对 ≤700px 隐藏（底部让给侧栏工具栏），此处不显示 */
 }
 
 /* ==========================================================================
@@ -11594,6 +11684,7 @@ body.playing footer.sidebar-version {
  * --------------------------------------------------------------------------
  * 75.1 设置栏「👕 个性定制」与折叠分组（存档管理 / 关于默认折叠）
  * 75.2 背景场景层与 11 套背景（取自 背景测试台.html 的最终版）
+ *      + 「丝绸」「隐现」「极光」「烟雾」「波纹」「月夜」六套 WebGL 动态背景（js/20-webgl-bg.js）
  * 75.3 背景与文字可读性（深色 / 浅色 tone）
  * 75.4 棋盘三态色系变量（默认值 = 原配色）
  * 75.5 存档管理入口：文字按钮与三按钮同排
@@ -11698,6 +11789,63 @@ body.playing footer.sidebar-version {
     color: var(--rm-ink-4);
     font-size: 10.5px;
     line-height: 1.6;
+}
+
+/* 主题色变化开关：背景分组里的额外自定义选项 */
+.pers-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(22, 33, 43, .08);
+}
+
+.pers-toggle-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--rm-ink);
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.pers-toggle {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #cbd5e1;
+    cursor: pointer;
+    transition: background-color .2s ease;
+}
+
+.pers-toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .25);
+    transition: transform .2s var(--rm-ease, ease);
+}
+
+.pers-toggle[aria-checked="true"] {
+    background: #2f9e7a;
+}
+
+.pers-toggle[aria-checked="true"]::after {
+    transform: translateX(16px);
+}
+
+.pers-toggle:focus-visible {
+    outline: 2px solid rgba(47, 158, 122, .5);
+    outline-offset: 2px;
 }
 
 /* 背景缩略图：3 列小卡，选中项加绿色描边 */
@@ -11832,6 +11980,29 @@ body.playing footer.sidebar-version {
     font-size: 9px;
     font-weight: 600;
     line-height: 1.2;
+}
+
+/* 带专属着色器特效的 6 套 WebGL 背景：金色选择框做极轻量提示，常态下接近普通选项 */
+.bg-choice.is-special {
+    border-color: #e9dfca;
+    background: linear-gradient(160deg, #fbfaf6 0%, #f8f5ec 100%);
+    box-shadow:
+        0 0 0 1px rgba(211, 161, 47, .05),
+        0 2px 6px rgba(173, 126, 24, .03);
+}
+
+.bg-choice.is-special:hover {
+    border-color: #e0d4b8;
+    box-shadow:
+        0 0 0 1px rgba(211, 161, 47, .09),
+        0 4px 10px rgba(173, 126, 24, .05);
+}
+
+.bg-choice.is-special.active {
+    border-color: #d9c8a0;
+    box-shadow:
+        0 0 0 2px rgba(211, 161, 47, .12),
+        0 4px 12px rgba(173, 126, 24, .07);
 }
 
 /* emoji 卡：6 列，图标 + 小字名称 */
@@ -11978,6 +12149,31 @@ body.brain-golden .bg-stage {
     display: block;
     width: 100%;
     height: 100%;
+}
+
+/* —— WebGL 动态背景：画布铺满，以下渐变仅作不可用时的深色兜底 —— */
+.bg-scene[data-bg="silk"] {
+    background: linear-gradient(160deg, #071014 0%, #0c4a5a 48%, #3b2a17 100%);
+}
+
+.bg-scene[data-bg="latent"] {
+    background: linear-gradient(160deg, #070512 0%, #2e1065 42%, #083344 74%, #3b0a2d 100%);
+}
+
+.bg-scene[data-bg="auroraLake"] {
+    background: linear-gradient(180deg, #04121c 0%, #0a5c4a 36%, #22c55e 54%, #0b3d3a 78%, #06181c 100%);
+}
+
+.bg-scene[data-bg="fog"] {
+    background: linear-gradient(160deg, #0e0e1c 0%, #3b3f88 50%, #b8c4ff 100%);
+}
+
+.bg-scene[data-bg="ripple"] {
+    background: linear-gradient(160deg, #083344 0%, #0e7490 42%, #67e8f9 76%, #fef3c7 100%);
+}
+
+.bg-scene[data-bg="moon"] {
+    background: linear-gradient(180deg, #050b1a 0%, #0b2a5a 42%, #4070e6 68%, #0a2240 100%);
 }
 
 /* —— 极光 —— */
@@ -12438,8 +12634,6 @@ body.bg-tone-light footer.sidebar-version {
 .cell-low .cell-num { color: var(--rm-cell-ink-low, inherit); }
 .cell-over .cell-num { color: var(--rm-cell-ink-over, inherit); }
 
-/* 重点色系的数字质感：印刷压印 / 樱花柔光 / 蒸汽波霓虹 / 蜘蛛侠描边 */
-.cell-num { text-shadow: var(--rm-num-glow, none); }
 
 /* 色系配套数字色：n1~n5 / n-1~n-3 按三态底色使用独立变量；
    变量未写入（默认色系）时回落到 inherit，即原有 .n1 ~ .n-3 的颜色。 */
@@ -12471,6 +12665,7 @@ body.bg-tone-light footer.sidebar-version {
 .cell.rm-preview-valid { background: var(--rm-cell-valid) !important; }
 .cell.rm-preview-low { background: var(--rm-cell-low) !important; }
 .cell.rm-preview-over { background: var(--rm-cell-over) !important; }
+
 
 /* ---- 75.5 存档管理：文字入口与三按钮同排 ---- */
 
@@ -12563,10 +12758,3 @@ body.teach-mode:not(.startup) .teach-exit-btn {
     opacity: 1 !important;
     pointer-events: auto !important;
 }
-
-
-
-
-
-
-

@@ -604,7 +604,7 @@
         node.appendChild(glass);
         node.appendChild(hand);
 
-        // 😵‍💫 已静止：只做轻微滑入 + 淡入，不再跟随飞行，保证字形中心贴合
+        // 😵‍💫 停住后只做轻微滑入 + 淡入，不跟随飞行，保证字形中心贴合
         anim(node, [
             { transform: "translate(10px, 6px) scale(.94)", opacity: 0, offset: 0 },
             { transform: "translate(0px, 0px) scale(1)", opacity: 1, offset: 1 }

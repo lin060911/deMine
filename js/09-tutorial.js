@@ -42,7 +42,7 @@ function onTutorialWin() {
         let cat = currentTutorialType;
         _practiceNextTid = setTimeout(function() {
             _practiceNextTid = 0;
-            // 期间玩家可能已点「退出练习 / 新游戏」：不再换题
+            // 期间玩家可能已点「退出练习 / 新游戏」：此时不换题
             if (!isPracticeMode || !isTutorialMode) return;
             setupTutorialBoard(cat, true);
         }, 600);
@@ -199,7 +199,7 @@ function setupTutorialBoard(catKey, practice) {
 
 /**
  * 刷新挑战进度条与标题：基础挑战与各系列挑战分别读取自己的进度。
- * 练习模式下不展示 n/5 进度，改为「XX练习」标题 + 退出练习按钮。
+ * 练习模式下不展示 n/5 进度，只显示「XX练习」标题 + 退出练习按钮。
  * @param {string|null} catKey 系列键；null 表示基础挑战
  * @sideeffect 显示进度条，写入 tutorialStep 与标题文本
  */
@@ -655,34 +655,34 @@ const TEACH_LEVELS = [ {
 
 /* ---------- 5. 教学运行状态 ---------- */
 
-// 教学模块的运行时状态：是否处于教学流程、当前关卡与步骤、已放置的雷等。
-// 这些变量只在内存中维护，进度持久化由 Store 与关卡表负责。
+/* 教学模块的运行时状态：是否处于教学流程、当前关卡与步骤、已放置的雷等。
+ * 这些变量只在内存中维护，进度持久化由 Store 与关卡表负责。 */
 
-// 是否处于教学流程中；syncMainPanel 依赖它决定主按钮条显隐
+/* 是否处于教学流程中；syncMainPanel 依赖它决定主按钮条显隐 */
 let teachActive = false;
 
-// 当前关卡在 TEACH_LEVELS 中的下标
+/* 当前关卡在 TEACH_LEVELS 中的下标 */
 let teachLevelIdx = 0;
 
-// 当前关卡内的提示步骤下标
+/* 当前关卡内的提示步骤下标 */
 let teachStepIdx = 0;
 
-// 本关已放置的雷总数
+/* 本关已放置的雷总数 */
 let teachPlacedCount = 0;
 
-// 本关需要放置的雷总数，由关卡配比表求和得到
+/* 本关需要放置的雷总数，由关卡配比表求和得到 */
 let teachExpectedCount = 0;
 
-// 本关各类雷的已放置数量，键为雷种
+/* 本关各类雷的已放置数量，键为雷种 */
 let teachPlacedTypes = {};
 
-// 本关各类雷的应放置数量，键为雷种
+/* 本关各类雷的应放置数量，键为雷种 */
 let teachExpectedTypes = {};
 
-// 已放置雷的坐标与类型列表，用于每次重算影响值时重新施加
+/* 已放置雷的坐标与类型列表，用于每次重算影响值时重新施加 */
 let teachPlaceList = [];
 
-// 已完成的关卡记录
+/* 已完成的关卡记录 */
 let teachCompleted = [];
 
 /* ---------- 6. 教学模式入口 ---------- */
@@ -773,7 +773,7 @@ function loadTeachLevel() {
     }
 }
 
-// 最近一次落雷的坐标键：只给这一颗播放下落动画，后续重绘不会重播
+/* 最近一次落雷的坐标键：只给这一颗播放下落动画，后续重绘不会重播 */
 let _teachLastDropKey = null;
 
 /**

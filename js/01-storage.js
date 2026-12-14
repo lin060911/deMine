@@ -73,7 +73,8 @@
     /* 结构化挑战进度段的写入顺序：二进制布局固定为这 4 个系列，
      * 新增系列（扑克牌）的进度改走附加 JSON 键 tutorial_poker，避免旧存档错位。 */
     var SERIES_STORED_NONBASIC = [ "special", "physics", "symmetry", "tactical" ];
-    /* 挑战面板与存档汇总使用的全部非基础系列（含扑克牌），顺序与 CATEGORY.order 一致 */
+    /* 挑战面板与存档汇总使用的全部非基础系列（含扑克牌），
+     * 顺序与 CATEGORY.order 一致 */
     var SERIES_NONBASIC = [ "special", "physics", "poker", "symmetry", "tactical" ];
 
     /* 成就 id 顺序：存档位图的位序；缺失时退化为通用 JSON 保存（不失数据） */
@@ -744,7 +745,8 @@
         m.tutorial_physics = "0";
         m.tutorial_symmetry = "0";
         m.tutorial_tactical = "0";
-        // 扑克牌系列没有独立的二进制段，进度以附加 JSON 键保存（与其它 tutorial_ 键同前缀）
+        // 扑克牌系列没有独立的二进制段，进度以附加 JSON 键保存
+        // （与其它 tutorial_ 键同前缀）
         m.tutorial_poker = "0";
         m.placeMode_v1 = "drag";
         m.mineInfluenceHint = "false";
@@ -783,7 +785,7 @@
         return n < 0 ? 0 : Math.floor(n);
     }
 
-    /* ----- 7.1 成绩：mineWins / mineRecords / mineLastTimes ----- */
+    /* ---------- 7.1 成绩：mineWins / mineRecords / mineLastTimes ---------- */
 
     /**
      * 编码三组成绩数据：通关次数用 varint，用时用 varint(ms+1)（0 表示无纪录）。
@@ -829,7 +831,7 @@
         map.mineLastTimes = stringify(last);
     }
 
-    /* ----- 7.2 成就：比特位图 + 时间差 + 计数 ----- */
+    /* ---------- 7.2 成就：比特位图 + 时间差 + 计数 ---------- */
 
     function achFlagSet(s, name) {
         return !!(s && s[name]);
@@ -1037,7 +1039,7 @@
         map.achievementState_v1 = stringify(state);
     }
 
-    /* ----- 7.3 挑战 / 系列 / 设置 / 杂项 ----- */
+    /* ---------- 7.3 挑战 / 系列 / 设置 / 杂项 ---------- */
 
     function readStep(map, key) {
         return clamp(parseInt(map[key], 10) || 0, 0, 5);
@@ -1179,7 +1181,7 @@
         if (day) map.welcomeLastShown = day;
     }
 
-    /* ----- 7.4 附加杂项：主线 / 外观 / 引导已读 / 未来未知键 ----- */
+    /* ---------- 7.4 附加杂项：主线 / 外观 / 引导已读 / 未来未知键 ---------- */
 
     function isAuxKey(k) {
         if (!k) return false;
@@ -1232,7 +1234,7 @@
         }
     }
 
-    /* ----- 7.5 payload 总装 ----- */
+    /* ---------- 7.5 payload 总装 ---------- */
 
     /**
      * 把 rawMap 编码成二进制 payload。
@@ -1671,7 +1673,7 @@
         saveKey: SAVE_KEY,
         backupKey: BAK_KEY,
 
-        /* ----- 11.1 基础读写 ----- */
+        /* ---------- 11.1 基础读写 ---------- */
 
         get: function(k) {
             try {
@@ -1716,7 +1718,7 @@
             }
         },
 
-        /* ----- 11.2 受保护读写 ----- */
+        /* ---------- 11.2 受保护读写 ---------- */
 
         /**
          * 读取一个受保护存档项：解析 + 结构校验；失败时置 tampered 并回退默认值。
@@ -1757,7 +1759,7 @@
             return Store.setJSON(k, v);
         },
 
-        /* ----- 11.3 导出 / 导入 ----- */
+        /* ---------- 11.3 导出 / 导入 ---------- */
 
         /**
          * 生成可下载的存档文件对象（紧凑签名容器 + 少量可读元信息）。
@@ -1895,7 +1897,7 @@
             }
         },
 
-        /* ----- 11.4 兼容既有导出入口的别名（仅返回内存态，不用于文件） ----- */
+        /* ---------- 11.4 兼容既有导出入口的别名（仅返回内存态，不用于文件） ---------- */
 
         /**
          * 返回当前受管键的原始值副本（调试 / 对比用，不是导出文件格式）。
@@ -1914,7 +1916,7 @@
             };
         },
 
-        /* ----- 11.5 存档画像 / 摘要 / 详情 ----- */
+        /* ---------- 11.5 存档画像 / 摘要 / 详情 ---------- */
 
         profile: function() {
             return profileOfRawMap(rawMap);
@@ -2080,7 +2082,7 @@
             };
         },
 
-        /* ----- 11.6 导入前快照 / 撤销 ----- */
+        /* ---------- 11.6 导入前快照 / 撤销 ---------- */
 
         /**
          * 把当前存档复制一份到导入前快照位，导入后可一键回退。
@@ -2145,7 +2147,7 @@
             Store.remove("rmPreImportISO");
         },
 
-        /* ----- 11.7 清空 / 下载 / 调试导出 ----- */
+        /* ---------- 11.7 清空 / 下载 / 调试导出 ---------- */
 
         /**
          * 清空全部存档数据；不立即重新落盘，由调用方刷新页面。
@@ -2664,7 +2666,7 @@
         out.currentRunDeletes = 0;
         out.currentRunFlawless = true;
 
-        /* 未知字段：当前优先，文件补缺；已在上方显式合并的字段不再覆盖 */
+        /* 未知字段：当前优先，文件补缺；已在上方显式合并的字段不覆盖 */
         var k;
         for (k in a) {
             if (!hasOwn(a, k)) continue;

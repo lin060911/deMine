@@ -170,7 +170,7 @@ function genFreeGame() {
     resetP();
 }
 
-/* ---------- 6. 俄罗斯方块出题 ---------- */
+/* ---------- 2. 俄罗斯方块出题 ---------- */
 /**
  * 生成一局「俄罗斯方块反向扫雷」题目：总块数由 00-core 的
  * tetrisPieceCountFor() 决定——预设难度取独立的 TETRIS_PIECE_COUNT 配置，
@@ -184,7 +184,7 @@ function genFreeGame() {
 function genTetrisGame() {
     const area = Math.max(1, SR * SC);
     // 骨牌块数：预设难度取 00-core 的独立配置，自由 / 题库码沿用总雷数；
-    // 函数内部已按 SR×SC 与最少块数收敛，这里不再叠加比例规则
+    // 函数内部已按 SR×SC 与最少块数收敛，这里不叠加比例规则
     let total = Math.max(1, Math.min(T, area));
     if (typeof tetrisPieceCountFor === "function") total = tetrisPieceCountFor(diff, total);
     // 配额：先保证每种出现的类型 1 块，剩余名额在已选类型里随机分配
@@ -248,7 +248,7 @@ function genTetrisGame() {
     resetP();
 }
 
-/* ---------- 2. 系列挑战出题与牌池编排 ---------- */
+/* ---------- 3. 系列挑战出题与牌池编排 ---------- */
 /* 本局系列挑战必定出现的雷型 key 列表（最多 2 项），由 genTutorialGame 写入，
    供通关弹窗展示"解锁了哪几种雷"。 */
 let lastChallengeTypes = [];
@@ -278,7 +278,7 @@ function shuffleArr(arr) {
  */
 function genTutorialGame(categoryKey) {
     // 未指定系列时的默认牌库：普通雷 + 基础系列中较易理解的 4 种特殊雷
-    // （十字辣椒已归入异形系列，不再出现在基础挑战的牌库中；扑克牌系列同样不进入）
+    // （十字辣椒归属异形系列，不进入基础挑战的牌库；扑克牌系列同样不进入）
     let allowed = [ "normal", "big5", "high", "chiliV", "chiliH" ];
     let forced = null;
     if (categoryKey) {
@@ -357,7 +357,7 @@ function setupTutorialParams() {
     if (typeof window.syncBoardParamDisplays === "function") window.syncBoardParamDisplays();
 }
 
-/* ---------- 3. 图鉴渲染：预览网格与图鉴面板 ---------- */
+/* ---------- 4. 图鉴渲染：预览网格与图鉴面板 ---------- */
 /**
  * 生成一张图鉴预览网格的 HTML：中心高亮、影响范围、逐格数值，并叠加可选的
  * 中心点 / 平分线 / 文本气泡与"其他地雷"标记。
@@ -423,7 +423,7 @@ function genPreHtml(preview) {
  * 重建"地雷图鉴"面板：按固定系列顺序输出各系列卡片，并根据 seriesUnlocked
  * 显示"已解锁 / 始终开启 / 挑战完成解锁"状态（练习 / 挑战入口位于主按钮
  * 「🎯挑战」弹窗中）。
- * 普通雷种悬停展开单张预览；战术系列机制复杂，改为常驻展示多张图例与说明文本。
+ * 普通雷种悬停展开单张预览；战术系列机制复杂，常驻展示多张图例与说明文本。
  * @sideeffect 覆盖 #mineInfoList 的 innerHTML
  */
 function renderMineInfo() {
@@ -470,7 +470,7 @@ function renderMineInfo() {
     list.innerHTML = html;
 }
 
-/* ---------- 4. 影响值重算 ---------- */
+/* ---------- 5. 影响值重算 ---------- */
 /**
  * 按给定放置表结算整盘影响值，不写入任何对局状态。
  * 先逐颗累加每颗雷的影响核，再结算战术雷的连锁语义；棋盘尺寸取当前 SR/SC。
@@ -503,7 +503,7 @@ function resetP() {
     G.p = computeInfluenceMap(G.placed);
 }
 
-/* ---------- 5. 通关彩蛋 ---------- */
+/* ---------- 6. 通关彩蛋 ---------- */
 /**
  * "脑王"通关彩蛋：仅当存档标记 brainCleared 为真时，把标题里的炸弹 emoji
  * 换成墨镜 emoji，并附上一句悬浮说明。

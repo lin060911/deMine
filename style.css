@@ -8417,6 +8417,21 @@ body > footer.sidebar-version {
     font-size: 13px;
 }
 
+.about-test-version {
+    margin-top: 8px;
+}
+
+.about-test-link {
+    color: var(--rm-blue-deep);
+    font-weight: 800;
+    text-decoration: none;
+    border-bottom: 1px dashed currentColor;
+}
+
+.about-test-link:hover {
+    color: var(--rm-blue);
+}
+
 .about-announce {
     margin-top: 10px;
 }

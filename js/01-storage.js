@@ -2437,6 +2437,7 @@
      *   · 最快纪录取更小，通关次数 / 计数取更大
      *   · 成就解锁取并集，同一成就保留更早的解锁时间
      *   · 挑战进度取更大值，系列解锁 / 开关取并集，布尔值取或
+     *   · 硬币商店钱包 mineShop 的 owned 取并集、spent 取较大值
      *   · 偏好设置保持当前存档
      * @param {Object} cur 当前 rawMap
      * @param {Object} file 导入 rawMap
@@ -2536,6 +2537,32 @@
         su.basic = true;
         out.seriesState = stringify(ss);
         out.seriesUnlocked = stringify(su);
+
+        /* 硬币商店钱包（mineShop）：导入合并时 owned 取并集、spent 取较大值，
+         * 保证「合并」也不会丢失任何一侧已解锁的外观，也不会把累计已花费变小；
+         * 余额仍由当前 mineDaily 派生，不在此处保存。具体 id 白名单由 23-shop-core
+         * 清理，本层只做结构化的数组并集 / 数值取大，兼容尚未加载商店模块的预览。 */
+        var curShop = parseJSON(cur.mineShop, null);
+        var fileShop = parseJSON(file.mineShop, null);
+        if (isObj(curShop) || isObj(fileShop)) {
+            var shopOwned = { bg: [], emoji: [] };
+            var collectOwned = function(list, target) {
+                if (!Array.isArray(list)) return;
+                for (var oi = 0; oi < list.length; oi++) {
+                    var oid = list[oi];
+                    if (typeof oid === "string" && oid && target.indexOf(oid) === -1) target.push(oid);
+                }
+            };
+            [curShop, fileShop].forEach(function(w) {
+                if (!isObj(w) || !isObj(w.owned)) return;
+                collectOwned(w.owned.bg, shopOwned.bg);
+                collectOwned(w.owned.emoji, shopOwned.emoji);
+            });
+            out.mineShop = stringify({
+                spent: Math.max(readNumOr0(curShop && curShop.spent), readNumOr0(fileShop && fileShop.spent)),
+                owned: shopOwned
+            });
+        }
 
         /* 设置：以当前存档为准，文件只在当前缺失时补位 */
         var keep = [ "placeMode_v1", "mineInfluenceHint", "mineEffectPreview", "mineSoundSettings" ];

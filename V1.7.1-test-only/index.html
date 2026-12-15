@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="format-detection" content="telephone=no">
+    <title>反向扫雷</title>
+    <link rel="icon" type="image/png" sizes="32 * 32" href="image/bomb.png">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="redesign.css">
+    <base target="_blank">
+</head>
+<body class="startup rm-redesign">
+
+    <!-- 区块：左侧主导航（桌面端）
+         把原本分散在顶部按钮条与两侧浮动按钮里的全部功能集中到左侧 Dock；
+         按钮只做分发，实际逻辑仍由 25-dock.js 调用各模块已有的全局函数与
+         隐藏的 #toggle*Sidebar 按钮，不改变原有业务实现。 -->
+    <aside class="rm-dock" id="rmDock" aria-label="全部功能导航">
+        <div class="rm-dock-brand">
+            <span class="rm-dock-logo" aria-hidden="true">💣</span>
+            <div class="rm-dock-brand-copy">
+                <strong>反向扫雷</strong>
+                <span>REVERSE MINESWEEPER</span>
+            </div>
+            <button class="rm-dock-collapse" id="rmDockCollapse" type="button"
+                    aria-label="收起功能栏" aria-expanded="true" title="收起功能栏">‹</button>
+        </div>
+        <div class="rm-dock-chips">
+            <span class="rm-dock-chip" id="rmDockDailyChip">📆 <b id="rmDockDailyDays">0</b> 天</span>
+            <span class="rm-dock-chip" id="rmDockCoinChip">🪙 <b id="rmDockCoins">0</b></span>
+        </div>
+        <nav class="rm-dock-nav" aria-label="功能列表">
+            <div class="rm-dock-group" data-dock-group="play">
+                <div class="rm-dock-group-label">玩法</div>
+                <button class="rm-dock-item" type="button" data-dock-action="daily"><span class="rm-dock-ico">📆</span><span class="rm-dock-label">每日挑战</span><span class="rm-dock-badge" id="rmDockDailyBadge">0</span></button>
+                <button class="rm-dock-item" type="button" data-dock-action="challenge"><span class="rm-dock-ico">🎯</span><span class="rm-dock-label">挑战</span></button>
+                <button class="rm-dock-item" type="button" data-dock-action="tutorial"><span class="rm-dock-ico">🧐</span><span class="rm-dock-label">教学</span></button>
+                <button class="rm-dock-item" type="button" data-dock-action="difficulty"><span class="rm-dock-ico">🕹️</span><span class="rm-dock-label">难度</span></button>
+                <button class="rm-dock-item" type="button" data-dock-action="more"><span class="rm-dock-ico">🎲</span><span class="rm-dock-label">更多玩法</span></button>
+            </div>
+            <div class="rm-dock-group">
+                <div class="rm-dock-group-label">图鉴</div>
+                <button class="rm-dock-item" type="button" data-dock-action="rules"><span class="rm-dock-ico">📖</span><span class="rm-dock-label">规则</span></button>
+                <button class="rm-dock-item" type="button" data-dock-action="mines"><span class="rm-dock-ico">💣</span><span class="rm-dock-label">炸弹图鉴</span></button>
+            </div>
+            <div class="rm-dock-group">
+                <div class="rm-dock-group-label">记录</div>
+                <button class="rm-dock-item" type="button" data-dock-action="records"><span class="rm-dock-ico">🥇</span><span class="rm-dock-label">成绩</span></button>
+                <button class="rm-dock-item" type="button" data-dock-action="achievements"><span class="rm-dock-ico">🏆</span><span class="rm-dock-label">成就</span></button>
+            </div>
+            <div class="rm-dock-group">
+                <div class="rm-dock-group-label">工坊</div>
+                <button class="rm-dock-item" type="button" data-dock-action="create"><span class="rm-dock-ico">✍️</span><span class="rm-dock-label">创造</span></button>
+                <button class="rm-dock-item" type="button" data-dock-action="shop"><span class="rm-dock-ico">🪙</span><span class="rm-dock-label">商店</span></button>
+            </div>
+            <div class="rm-dock-group">
+                <div class="rm-dock-group-label">系统</div>
+                <button class="rm-dock-item" type="button" data-dock-action="personalize"><span class="rm-dock-ico">🎨</span><span class="rm-dock-label">个性化</span></button>
+                <button class="rm-dock-item" type="button" data-dock-action="settings"><span class="rm-dock-ico">⚙️</span><span class="rm-dock-label">设置</span></button>
+                <button class="rm-dock-item" type="button" data-dock-action="save"><span class="rm-dock-ico">💾</span><span class="rm-dock-label">存档管理</span></button>
+                <button class="rm-dock-item" type="button" data-dock-action="about"><span class="rm-dock-ico">ℹ️</span><span class="rm-dock-label">关于</span></button>
+            </div>
+        </nav>
+        <div class="rm-dock-foot">
+            <span class="rm-dock-version" id="rmDockVersion">V1.7.1-test-only</span>
+            <span class="rm-dock-foot-dot" aria-hidden="true"></span>
+            <span>L1Nzy</span>
+        </div>
+    </aside>
+    <button class="rm-dock-expand" id="rmDockExpand" type="button"
+            aria-label="展开功能栏" aria-expanded="false" title="展开功能栏">
+        <span aria-hidden="true">☰</span>
+    </button>
+
+    <!-- 区块：启动界面（18-splash.js 控制）
+         每次刷新都显示，首帧即隐藏游玩 UI（body.startup）：
+         大标题「反向 / 💣 或 😎 / 扫雷」+ 欢迎文案 + 闪烁开始提示，
+         点击任意处或按 Enter / Space 开始，转场结束后 body 切到 playing。
+         #splashFx 是标题转场动效层（临时节点，pointer-events:none） -->
+    <div class="splash" id="splash" role="dialog" aria-label="启动界面">
+        <div class="splash-glow" aria-hidden="true"></div>
+        <h1 class="splash-title" id="splashTitle" aria-label="反向扫雷">
+            <span class="splash-word" id="splashWordLeft">反向</span><span class="splash-emoji" id="splashEmoji">💣</span><span class="splash-word" id="splashWordRight">扫雷</span>
+        </h1>
+        <p class="splash-welcome" id="splashWelcome">欢迎回来！今天也来『反向💣扫雷』吧 o(*^▽^*)┛</p>
+        <div class="splash-cta" id="splashCta">加载中…</div>
+    </div>
+    <div class="splash-fx" id="splashFx" aria-hidden="true"></div>
+
+    <!-- 区块：全屏切换按钮
+         固定在页面右上角，点击在「全屏 / 退出全屏」之间切换；
+         图标与文案由 08-ui.js 的 syncFullscreenBtn() 依据全屏事件同步，
+         浏览器不支持全屏时只做 toast 提示，不中断游戏 -->
+    <button class="rm-fullscreen-btn" id="fullscreenBtn" type="button"
+            onclick="toggleFullscreen()" aria-label="进入全屏" title="进入全屏">
+        <span class="rm-fs-icon" aria-hidden="true">⛶</span>
+        <span class="rm-fs-label">全屏</span>
+    </button>
+
+    <!-- 区块：B 站外链音乐播放器
+         设置栏「🎧 外链音乐播放器」开关开启后，右上角出现 🎵 悬浮钮；
+         桌面端悬停（或键盘聚焦 / 点击固定）展开成 bilibili2.html 同款面板：
+         播放器画面 + 当前曲目 + 歌单，移出后自动收起；触屏点按展开 / 收起。
+         开关开启期间游戏背景音乐被静音（滑块数值保留），
+         关闭开关后恢复并停止播放；
+         收起面板不会停止音乐，方便边玩边听。
+         显隐、歌单渲染、iframe 懒加载与 BGM 闪避全部由 17-bili.js 控制 -->
+    <div class="bili-stage" id="biliStage">
+        <button class="bili-launcher" id="biliLauncher" type="button"
+                aria-label="打开音乐播放器" aria-expanded="false" title="音乐">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="6.5" cy="18" r="2.5"/>
+                <circle cx="16.5" cy="16" r="2.5"/>
+            </svg>
+            <span class="bili-label">音乐</span>
+        </button>
+        <div class="bili-player" id="biliPanel" role="dialog" aria-label="B 站外链音乐播放器" aria-hidden="true" inert>
+            <div class="bili-content">
+                <div class="bili-screen" id="biliScreen">
+                    <div class="bili-screen-hint" id="biliScreenHint">外链播放器加载中…<br><span>需要联网才能播放</span></div>
+                    <div class="bili-frame-box" id="biliFrameBox">
+                        <iframe id="biliFrame" title="哔哩哔哩外链播放器"
+                                allowfullscreen="true" allow="autoplay; fullscreen"
+                                sandbox="allow-top-navigation allow-same-origin allow-forms allow-scripts"></iframe>
+                    </div>
+                </div>
+
+                <div class="bili-deck">
+                    <div class="bili-deck-head">
+                        <span class="bili-eyebrow">当前播放</span>
+                    </div>
+                    <div class="bili-deck-main">
+                        <span class="bili-title" id="biliNowLabel">—</span>
+                        <span class="bili-eq bili-deck-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    </div>
+                </div>
+
+                <ul class="bili-playlist" id="biliPlaylist" aria-label="播放列表"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================
+         反向扫雷 · 页面骨架（index.html）
+
+         职责：定义游戏的全部静态 DOM 结构、样式表与脚本入口。
+         页面结构总览（body 内自上而下的区块顺序）：
+           0) 启动界面 #splash 与标题转场层 #splashFx（18-splash.js 控制）
+         1) 全局遮罩层与弹窗（难度 / 更多玩法 / 挑战 / 每日挑战 / 商店）
+           2) 背景特效层：#fallingContainer 下落表情、#bgEffects 漂浮幽灵
+           3) 欢迎 / 新手引导 / 教学 / 难度解锁等各类弹窗
+           4) 标题区 header.hero：仅游戏名（操作 tips 与操作方式徽章在棋盘右侧常驻卡里）
+           5) 教学总进度条 #tutorialProgressBar
+           6) 主按钮条 section.hud：新游戏 / 🎯挑战 / 教学 / 难度
+           7) 计时与放置数 .hud-meta
+           8) 棋盘托盘 .board-tray > #board（06-render.js 渲染格子）
+           9) 教学完成弹窗
+          10) 创造模式面板与地雷 dock（#slot / #teachBubble / 清空放置）
+          11) 预设开局卡片、胜利提示层
+          12) 左侧栏开关与信息侧栏（规则 / 炸弹信息）
+          13) 右侧栏开关、记录侧栏（成绩 / 成就）与成就解锁弹层
+         14) 创造 / 设置 / 个性化 / 系统侧栏
+          15) 页脚：署名与联系方式
+          16) 脚本加载区：js/ 共 20 个模块文件（00 ~ 19），本页按序全部加载
+
+         阅读提示：本文件只负责结构与文案，交互全部由底部 00 ~ 19 号脚本
+         接管；每个区块前的「区块：xxx」注释会说明该区块由谁操作。
+         ================================================================== -->
+    <!-- 区块：全局遮罩层
+         所有弹窗打开时铺在页面之上，点击遮罩即关闭当前弹窗；
+         显示与隐藏由 08-ui.js、09-tutorial.js 与 10-game.js 共同控制 -->
+    <div class="auto-modal-overlay" id="overlay"></div>
+    <!-- 区块：难度弹窗
+         由「玩法 → 难度」打开，只放预设难度、自由模式参数与系列开关；
+         硬核模式、俄罗斯方块模式等额外玩法已独立到更多玩法弹窗；
+         弹窗开合与参数改动由 08-ui.js 处理，系列解锁数据来自 01-storage.js -->
+    <div class="game-modal" id="difficultyModal" style="display:none;">
+        <div class="game-modal-card">
+            <div class="game-modal-head">
+                <span class="game-modal-icon">🕹️</span>
+                <h2>难度</h2>
+                <button class="game-modal-close" type="button" onclick="closeDifficultyModal()">✕</button>
+            </div>
+            <div class="game-modal-body">
+        <!-- 难度挑战：三个基础预设 + 地狱 / 脑王 / 自由模式按钮；
+             自由模式会展开自定义面板（棋盘大小，可展开为单独设置行 / 列、
+             总地雷数、地雷种类数） -->
+        <div class="sidebar-section">
+            <div class="sidebar-title preset-title">🎯 难度挑战</div>
+            <div class="preset-row">
+                <button class="preset-btn preset-easy" id="btnEasy" onclick="setPre('easy')">😎简单</button>
+                <button class="preset-btn preset-medium" id="btnMedium" onclick="setPre('medium')">😮中等</button>
+                <button class="preset-btn preset-hard" id="btnHard" onclick="setPre('hard')">😤困难</button>
+            </div>
+            <div class="preset-row">
+                <button class="preset-btn preset-hell" id="btnHell" onclick="setPre('hell')">👿地狱</button>
+                <button class="preset-btn preset-brain" id="btnBrain" onclick="setPre('brain')">🤯脑王</button>
+                <button class="preset-btn preset-free" id="btnFree" onclick="setPre('free')">🔧自由</button>
+            </div>
+
+            <!-- 自由模式参数：默认棋盘为正方形（S）；点「⤢ 单独设置行列」后
+                 S 行收起，改由行 / 列两行分别设置（矩形棋盘）；
+                 地雷种类数含普通雷，上限受总雷数约束，可用雷型不足时由
+                 生成器按实际数量收敛。显隐与按钮文案由 08-ui.js 的
+                 syncFreeRectPanel() 同步。 -->
+            <div class="custom-panel" id="customPanel">
+            <div class="custom-item" id="sizeRow">
+                <label>棋盘大小</label>
+                <div class="num-control">
+                    <button class="num-btn" onclick="setVal('size',-1)">-</button>
+                    <div class="num-display" id="size">8</div>
+                    <button class="num-btn" onclick="setVal('size',1)">+</button>
+                </div>
+            </div>
+            <div class="custom-rect-row">
+                <button class="rm-free-rect-toggle" id="freeRectToggle" type="button"
+                        onclick="toggleFreeRect()" aria-pressed="false">⤢ 单独设置行列</button>
+            </div>
+            <div class="custom-item" id="srRow" style="display:none;">
+                <label>行数</label>
+                <div class="num-control">
+                    <button class="num-btn" onclick="setVal('sr',-1)">-</button>
+                    <div class="num-display" id="sr">8</div>
+                    <button class="num-btn" onclick="setVal('sr',1)">+</button>
+                </div>
+            </div>
+            <div class="custom-item" id="scRow" style="display:none;">
+                <label>列数</label>
+                <div class="num-control">
+                    <button class="num-btn" onclick="setVal('sc',-1)">-</button>
+                    <div class="num-display" id="sc">8</div>
+                    <button class="num-btn" onclick="setVal('sc',1)">+</button>
+                </div>
+            </div>
+            <div class="custom-item">
+                <label>总地雷数</label>
+                <div class="num-control">
+                    <button class="num-btn" onclick="setVal('total',-1)">-</button>
+                    <div class="num-display" id="total">4</div>
+                    <button class="num-btn" onclick="setVal('total',1)">+</button>
+                </div>
+            </div>
+            <div class="custom-item">
+                <label>地雷种类数</label>
+                <div class="num-control">
+                    <button class="num-btn" onclick="setVal('kinds',-1)">-</button>
+                    <div class="num-display" id="kinds">3</div>
+                    <button class="num-btn" onclick="setVal('kinds',1)">+</button>
+                </div>
+            </div>
+            <!-- 应用与恢复默认同排：主按钮负责开局，次要按钮负责把参数拉回标准档 -->
+            <div class="custom-btn-row">
+                <button class="apply-btn" onclick="applySet()">应用设置</button>
+                <button class="reset-params-btn" type="button" onclick="resetCustomParams()">↺ 恢复默认</button>
+            </div>
+            </div>
+        </div>
+
+
+        <!-- 系列开关：每个系列一组开关；解锁后可随时调整，
+             解锁由 08-ui.js 的 unlockSeries() 写入，01-storage.js 的
+             seriesUnlocked 负责持久化，09-tutorial.js 在通关后触发解锁
+             开关行按「始终开启 / 可选扩展」两级分组；锁定状态文案在开关左侧，
+             悬停 / 点按行会显示该系列的炸弹清单
+             （08-ui.js 的 renderSeriesSwitches） -->
+        <div class="sidebar-section">
+            <div class="sidebar-title lock-title">🗝️ 系列开关</div>
+            <div id="seriesSwitchList"></div>
+            <div class="switch-hint" id="seriesSwitchHint">完成对应关卡可解锁系列</div>
+            <!-- 图鉴入口：只有「🧭信息」三个字是跳转入口，点击后打开信息侧栏、
+                 再把炸弹信息分区滚进视野，
+                 并由引导层高亮（08-ui.js `gotoMineInfo()` /
+                 16-guide.js 信息跳转引导），样式沿用记录栏成绩跳转 -->
+            <div class="tip-note series-info-note">💣 各系列炸弹信息请到 <button class="tip-note-link" id="mineJumpBtn" type="button"
+                    onclick="gotoMineInfo()" title="跳转到信息栏的炸弹信息">🧭信息</button> 栏查看 o((>ω< ))o</div>
+        </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：更多玩法弹窗
+         从原「游戏选择」弹窗独立出来的玩法偏好：硬核模式 / 俄罗斯方块模式。
+         显隐由 08-ui.js 的 openMoreModesModal / closeMoreModesModal 控制；
+         开关状态与互斥仍由 06-render.js 的 syncHardcoreUI / syncTetrisUI 维护。 -->
+    <div class="game-modal" id="moreModesModal" style="display:none;">
+        <div class="game-modal-card">
+            <div class="game-modal-head">
+                <span class="game-modal-icon">🎲</span>
+                <h2>更多玩法</h2>
+                <button class="game-modal-close" type="button" onclick="closeMoreModesModal()">✕</button>
+            </div>
+            <div class="game-modal-body">
+                <!-- 硬核模式：跨局偏好开关，开启后主棋盘只按题面数字上色
+                     （数字格灰白 / 空地蓝色），三态提示与两项地块提示全部关闭；
+                     成绩按硬核独立统计（06-render.js setHardcoreMode / syncHardcoreUI，
+                     08-ui.js saveRec / renderRecordList） -->
+                <div class="sidebar-section" id="HardcoreSection">
+                    <div class="sidebar-title hardcore-title">🎲 玩法</div>
+                    <div class="switch-row" id="hardcoreRow"
+                         data-tip="开启后隐藏 🟩🟨🟥 三态地块颜色提示&#10;仅预设难度 / 自由模式生效，硬核局中地块提示锁定">
+                        <div class="switch-label">🪚 硬核模式</div>
+                        <div class="switch-toggle" id="hardcoreToggle" role="switch" aria-checked="false"
+                             onclick="toggleHardcoreMode()"></div>
+                    </div>
+                    <div class="switch-hint mode-tip-src" id="hardcoreHint" aria-hidden="true">开启后隐藏 🟩🟨🟥 三态地块颜色提示<br>仅预设难度 / 自由模式生效，硬核局中地块提示将锁定</div>
+                    <!-- 俄罗斯方块模式：与硬核模式互斥的跨局偏好（下一局生效）；
+                         开关骨架与硬核一致，开启后地雷槽换成 7 种四格骨牌，
+                         状态与互斥同步由 06-render.js / 08-ui.js 负责；
+                         说明文案以悬浮气泡呈现（data-tip），不常驻占位 -->
+                    <div class="switch-row" id="tetrisRow"
+                         data-tip="开启后地雷槽换成 7 种四格骨牌&#10;仅预设难度 / 自由模式生效，双击已放骨牌可旋转&#10;骨牌局「🔺实时影响」固定开启">
+                        <div class="switch-label">🐻 俄罗斯方块模式</div>
+                        <div class="switch-toggle" id="tetrisToggle" role="switch" aria-checked="false"
+                             onclick="toggleTetrisMode()"></div>
+                    </div>
+                    <div class="switch-hint mode-tip-src" id="tetrisHint" aria-hidden="true">开启后地雷槽换成 7 种四格骨牌<br>仅预设难度 / 自由模式生效，双击已放骨牌可旋转</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：挑战弹窗
+         主按钮条「🎯挑战」打开，样式与「难度」弹窗一致；集中展示
+         教学 / 基础挑战 / 五个系列挑战的进度，每行右侧的「练习 / 挑战」
+         按钮负责进入对应的练习或挑战 -->
+    <div class="game-modal" id="challengeModal" style="display:none;">
+        <div class="game-modal-card">
+            <div class="game-modal-head">
+                <span class="game-modal-icon">🎯</span>
+                <h2>挑战</h2>
+                <button class="game-modal-close" type="button" onclick="closeChallengeModal()">✕</button>
+            </div>
+            <div class="game-modal-body">
+                <div class="sidebar-section">
+                    <div class="sidebar-title challenge-title">💪 挑战进度</div>
+                    <div id="challengeList"></div>
+                </div>
+                <div class="sidebar-section">
+                    <div class="tip-note">
+                        ✅ 完成基础挑战（5 关）解锁五个系列挑战<br>
+                        🏅 通关系列挑战解锁该系列地雷与难度开关
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：每日挑战面板
+         主按钮条 / 左上角每日挑战按钮打开：顶部为打卡统计，中部是 GitHub
+         风格的 53 周日历，底部是四个固定任务；面板内容、日历与任务卡由
+         22-daily.js 渲染，数据模型与主题计算来自 21-daily-core.js -->
+    <div class="game-modal daily-modal" id="dailyModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="dailyModalTitle">
+        <div class="game-modal-card daily-card">
+            <div class="game-modal-head">
+                <span class="game-modal-icon">📆</span>
+                <h2 id="dailyModalTitle">每日挑战</h2>
+                <button class="game-modal-close" type="button" onclick="closeDailyModal()" aria-label="关闭每日挑战" title="关闭">✕</button>
+            </div>
+            <div class="game-modal-body daily-body">
+                <div class="daily-stats" aria-label="打卡统计">
+                    <div class="daily-stat daily-stat-main">
+                        <span class="daily-stat-label">目前打卡天数</span>
+                        <span class="daily-stat-value"><strong id="dailyStreakNow">0</strong><span class="daily-stat-unit">天</span></span>
+                    </div>
+                    <div class="daily-stat daily-stat-mini">
+                        <span class="daily-stat-label">总打卡天数</span>
+                        <span class="daily-stat-value"><strong id="dailyTotalDays">0</strong><span class="daily-stat-unit">天</span></span>
+                    </div>
+                    <div class="daily-stat daily-stat-mini">
+                        <span class="daily-stat-label">最高连续打卡</span>
+                        <span class="daily-stat-value"><strong id="dailyBestStreak">0</strong><span class="daily-stat-unit">天</span></span>
+                    </div>
+                </div>
+                <div class="sidebar-section daily-calendar-section">
+                    <div class="daily-section-head">
+                        <span class="sidebar-title">🗓️ 打卡日历</span>
+                        <span class="daily-cal-legend"><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i>完成任务越多越深 <i class="empty"></i>未打卡</span>
+                    </div>
+                    <div class="daily-cal-scroll" id="dailyCalScroll">
+                        <div class="daily-cal-inner">
+                            <div class="daily-cal-months" id="dailyCalMonths"></div>
+                            <div class="daily-cal-main">
+                                <div class="daily-cal-weekdays" aria-hidden="true"><span></span><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span></div>
+                                <div class="daily-cal-grid" id="dailyCalGrid"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="sidebar-section daily-tasks-section">
+                    <div class="daily-section-head">
+                        <span class="sidebar-title">🔥 今日挑战</span>
+                        <span class="daily-today-state" id="dailyTodayState">今日尚未打卡</span>
+                    </div>
+                    <div class="daily-task-list" id="dailyTaskList"></div>
+                    <div class="daily-note">
+                        完成一项即可打卡 · 每项任务 +1🪙，全清额外 +1🪙<br>每天 0 点刷新<br>每日任务由种子生成
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：硬币商店面板
+         由每日挑战按钮下方的「N🪙」入口或设置栏 / 商店内的未解锁确认打开；
+         顶部展示当前硬币 / 共获得硬币 / 已花费与在售内容拥有数，下面列出
+         6 套 WebGL 稀有背景与 34 个普通雷样式。钱包数据与渲染都在 24-shop.js，
+         商品清单、价格与余额计算在 23-shop-core.js；💣 与 😎 脑王认证不在售。 -->
+    <div class="game-modal shop-modal" id="shopModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="shopModalTitle">
+        <div class="game-modal-card shop-card">
+            <div class="game-modal-head">
+                <span class="game-modal-icon">🪙</span>
+                <h2 id="shopModalTitle">硬币商店</h2>
+                <button class="game-modal-close" type="button" onclick="closeShopModal()" aria-label="关闭硬币商店" title="关闭">✕</button>
+            </div>
+            <div class="game-modal-body shop-body">
+                <div class="shop-stats" aria-label="硬币统计">
+                    <div class="shop-stat shop-stat-main">
+                        <span class="shop-stat-label">当前硬币</span>
+                        <span class="shop-stat-value"><strong id="shopBalance">0</strong><span class="shop-stat-unit">🪙</span></span>
+                    </div>
+                    <div class="shop-stat shop-stat-mini">
+                        <span class="shop-stat-label">累计获得</span>
+                        <span class="shop-stat-value"><strong id="shopEarned">0</strong><span class="shop-stat-unit">🪙</span></span>
+                    </div>
+                    <div class="shop-stat shop-stat-mini">
+                        <span class="shop-stat-label">累计花费</span>
+                        <span class="shop-stat-value"><strong id="shopSpent">0</strong><span class="shop-stat-unit">🪙</span></span>
+                    </div>
+                </div>
+                <div class="shop-owned" id="shopOwned">
+                    <span class="shop-owned-title">已拥有</span>
+                    <span class="shop-owned-item">稀有背景 <strong id="shopOwnedBg">0/6</strong></span>
+                    <span class="shop-owned-sep" aria-hidden="true">·</span>
+                    <span class="shop-owned-item">普通雷 emoji <strong id="shopOwnedEmoji">0/34</strong></span>
+                </div>
+                <div class="shop-hint">
+                    🪙获取方式：完成一个每日任务 +1🪙，当日全清额外 +1🪙
+                </div>
+                <div class="shop-section">
+                    <div class="shop-section-head">
+                        <span class="sidebar-title">🌈 稀有背景</span>
+                        <span class="shop-price-tag">10🪙 / 个</span>
+                    </div>
+                    <div class="shop-grid shop-bg-grid" id="shopBgGrid" role="group" aria-label="稀有背景"></div>
+                    <div class="shop-bg-hint">点左上角「预览」查看背景效果</div>
+                </div>
+                <div class="shop-section">
+                    <div class="shop-section-head">
+                        <span class="sidebar-title">💣 普通雷样式</span>
+                        <span class="shop-price-tag">2🪙 / 个</span>
+                    </div>
+                    <div class="shop-grid shop-emoji-grid" id="shopEmojiGrid" role="group" aria-label="普通雷样式"></div>
+                </div>
+                <div class="shop-note">
+                    首通脑王解锁「脑王认证😎」
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：稀有背景预览窗口
+         由商店背景卡左上角「预览」按钮打开；#shopPreviewCanvas 使用 20-webgl-bg 的
+         startPreview() 播放独立 WebGL 预览，不打断当前页面背景；WebGL 不可用时
+         保留缩略渐变示意。内容 / 状态 / 兑换按钮由 24-shop.js 更新。 -->
+    <div class="shop-preview-layer" id="shopPreviewModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="shopPreviewTitle">
+        <div class="shop-preview-card">
+            <div class="shop-preview-head">
+                <div>
+                    <div class="shop-preview-eyebrow">稀有背景预览</div>
+                    <h2 id="shopPreviewTitle">丝绸</h2>
+                </div>
+                <button class="game-modal-close" id="shopPreviewClose" type="button" aria-label="关闭预览" title="关闭">✕</button>
+            </div>
+            <div class="shop-preview-stage" id="shopPreviewStage">
+                <canvas class="shop-preview-canvas" id="shopPreviewCanvas" aria-hidden="true"></canvas>
+                <span class="shop-preview-badge" id="shopPreviewBadge">预览示意</span>
+                <span class="shop-preview-glyph" id="shopPreviewGlyph" aria-hidden="true">〰</span>
+            </div>
+            <p class="shop-preview-desc" id="shopPreviewDesc">丝绸质感，鼠标可搅动</p>
+            <div class="shop-preview-foot">
+                <span class="shop-preview-state" id="shopPreviewState">🔒 未解锁 · 需要 10🪙</span>
+                <div class="shop-preview-actions">
+                    <button type="button" class="shop-preview-cta" id="shopPreviewCta">前往兑换（10🪙）</button>
+                    <button type="button" class="shop-preview-close" onclick="RMShop.closePreview()">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：动态背景层
+         #bgStage 由 19-personalize.js 按「👕个性定制」的选择按需创建场景节点；
+         默认（无自定义背景）时整层 display:none，不占用绘制与动画开销 -->
+    <div class="bg-stage" id="bgStage" aria-hidden="true"></div>
+
+    <!-- 区块：背景特效层
+         #fallingContainer 由 08-ui.js 在通关庆祝时生成下落表情，节点数上限 120，
+         动画结束即移除；#bgEffects 由 14-bgeffects.js 持续生成漂浮的地雷幽灵。
+         两者都是纯装饰元素，不拦截指针事件，也不参与棋盘布局；
+         选择自定义背景后 #bgEffects 由样式隐藏，避免与场景层叠加 -->
+    <div class="falling-container" id="fallingContainer"></div>
+    <div class="bg-effects" id="bgEffects">
+        <!-- 两条扫描光带：纯 CSS 动画，为背景补上一层缓慢移动的光 -->
+        <div class="bg-scan-trail"></div>
+        <div class="bg-scan-line"></div>
+    </div>
+
+    <!-- 区块：每日欢迎弹窗（保留 DOM 但永久隐藏）
+         文案在启动界面展示（18-splash.js 的欢迎文案），本弹窗不由 10-game.js
+         控制显隐；DOM 与 closeWelcomeModal 保留，避免其它模块引用报错 -->
+    <div class="auto-modal" id="welcomeModal" style="display:none;" aria-hidden="true">
+        <div class="icon">👋</div>
+        <h2>欢迎回来!</h2>
+        <p>欢迎回到<span>『反向💣扫雷』</span><br>如果忘了咋玩，可以点击左侧的规则哦( ´◡‿ゝ◡`)</p>
+        <button onclick="closeWelcomeModal()">(≧∇≦)ﾉ了解</button>
+    </div>
+
+    <!-- 区块：新手引导弹窗（保留 DOM 但永久隐藏）
+         首次访问的教学建议已并入启动界面文案；DOM、倒计时按钮与
+         openTeachMode 入口保留，避免其它模块引用报错，弹窗本身不显示 -->
+    <div class="auto-modal" id="tutorialPrompt" style="display:none;" aria-hidden="true">
+        <div class="icon">🤗</div>
+        <h2>你好!</h2>
+        <p>这是你第一次游玩<span>『反向💣扫雷』</span><br>先来试试<span>教学</span>模式吧！</p>
+        <button id="tutorialConfirmBtn" class="confirm-btn" onclick="openTeachMode()" disabled>开始教学<br>[GO!]ヾ(≧▽≦*)o</button>
+        <p style="font-size: 12px; color: #888; margin-top: 8px;" id="tutorialCountdown">按钮将在3秒后可用...</p>
+    </div>
+
+    <!-- 区块：教学收尾弹窗
+         单关教学通过后由 09-tutorial.js 弹出；关闭函数 closeTutorialComplete()
+         定义在 08-ui.js，负责同时收起遮罩与弹窗 -->
+    <div class="auto-modal" id="tutorialCompleteModal" style="display:none;">
+        <div class="icon">🥳</div>
+        <h2>恭喜完成!</h2>
+        <p id="tutorialCompleteText">已完成该关卡</p>
+        <button onclick="closeTutorialComplete()">我真厉害<br>( *︾▽︾)</button>
+    </div>
+
+    <!-- 区块：更多关卡引导弹窗
+         教学通关后提示玩家可以在「🎯挑战」里开启更多系列关卡；
+         显示与关闭逻辑在 08-ui.js（关闭函数为 closeMoreTutorialGuide） -->
+    <div class="auto-modal" id="moreTutorialGuide" style="display:none;">
+        <div class="icon">🧐</div>
+        <h2>更多关卡</h2>
+        <p>点击主按钮<b>🎯挑战</b><br>可开启更多系列关卡<br>通关后自动解锁该系列地雷！</p>
+        <button onclick="closeMoreTutorialGuide()">知道了</button>
+    </div>
+
+    <!-- 区块：难度锁定与解锁提示弹窗群
+         这一组弹窗在难度条件不满足或刚好满足时出现，用来解释原因或庆祝解锁：
+           · #presetLockedModal   系列开关不足 3 个时尝试「困难」
+           · #hellLockedModal     地狱难度要求至少 5 个系列开启（共 6 个）
+           · #brainUnlockedModal  地狱通关满 10 次且系列开关达 5 个时的脑王解锁庆祝
+           · #brainLockedModal    脑王双条件未满足时说明当前进度
+         显示与关闭都由 08-ui.js 的难度判定函数与 close* 函数负责 -->
+    <div class="auto-modal" id="presetLockedModal" style="display:none;">
+        <div class="icon">😣</div>
+        <h2>无法使用!</h2>
+        <p id="presetLockedText">需要在<b>🕹️难度</b>里开启至少3个系列开关<br>才能使用「困难」难度哦！</p>
+        <button onclick="closePresetLockedModal()">知道了</button>
+    </div>
+
+    <div class="auto-modal" id="hellLockedModal" style="display:none;">
+        <div class="icon">👿</div>
+        <h2>地狱之门紧闭</h2>
+        <p>需要开启<b>至少5个</b>（共6个）系列开关<br>才能挑战地狱难度！<br>当前已开启 <span id="hellLockedCount">0</span>/6 个</p>
+        <button onclick="closeHellLockedModal()">知道了</button>
+    </div>
+
+    <div class="auto-modal" id="brainUnlockedModal" style="display:none;">
+        <div class="icon">🤯</div>
+        <h2>脑王难度已开启</h2>
+        <p>您已自由出入地狱<br>诚邀您挑战<b>脑力之王</b>难度！</p>
+        <button onclick="closeBrainUnlockedModal()">迎接挑战 💪</button>
+    </div>
+
+    <div class="auto-modal" id="brainLockedModal" style="display:none;">
+        <div class="icon">😓</div>
+        <h2>脑王难度锁定中</h2>
+        <p>需要同时满足以下条件：<br>1️⃣ 地狱难度通关≥<b>10</b>次（当前 <span id="brainHellWins">0</span>/10）<br>2️⃣ 开启<b>至少5个</b>（共6个）系列开关（当前 <span id="brainSeriesCount">0</span>/6）</p>
+        <button onclick="closeBrainLockedModal()">知道了</button>
+    </div>
+
+    <!-- 区块：标题区
+         只保留游戏名；操作提示与当前操作方式徽章整块迁到棋盘右侧的常驻
+         操作 tips 卡（见下方 .board-tray）。徽章文本仍由 07-board.js 的
+         setPlaceMode() 随操作方式切换更新，「切换」链接调用同文件的
+         openSettingSidebar() 展开右侧设置栏 -->
+    <header class="hero">
+        <h1 class="game-title" id="gameTitle">反向💣扫雷</h1>
+    </header>
+
+    <!-- 每日挑战按钮：桌面端固定在左上角标题下方；≤700px 由 22-daily.js
+         移入主按钮条「挑战」与「教学」之间。按钮文案只显示当前连续打卡
+         天数 + 📆，颜色 / 火花 / 火焰由 21-daily-core 按天数写入 CSS 变量 -->
+    <button id="dailyBtn" class="daily-btn daily-tier-0" type="button"
+            onclick="openDailyModal()" title="每日挑战" aria-label="每日挑战">
+        <span class="daily-btn-days" id="dailyBtnDays">0</span><span class="daily-btn-unit">天</span><span class="daily-btn-icon" aria-hidden="true">📆</span>
+    </button>
+
+    <!-- 硬币商店入口：桌面端固定每日挑战按钮下方，≤700px 由 24-shop.js 移入
+         底部可折叠按钮条 .right-sidebar-container（创造 / 设置旁）；按钮文案只
+         显示当前可花硬币「N🪙」，余额由 23-shop-core 现算 -->
+    <button id="shopBtn" class="shop-btn" type="button" onclick="openShopModal()"
+            title="硬币商店" aria-label="硬币商店，当前硬币 0 枚">
+        <span class="shop-btn-coins" id="shopBtnCoins">0</span><span class="shop-btn-icon" aria-hidden="true">🪙</span>
+    </button>
+
+    <!-- 区块：教学总进度条
+         标题、进度文本与填充宽度全部由 09-tutorial.js 在教学中更新；
+         不在教学流程中时由 09-tutorial.js / 10-game.js 将其隐藏。
+         练习模式下换成「XX练习」标题 + 退出练习按钮，进度文本与轨道隐藏，
+         退出按钮调用 09-tutorial.js 的 exitPracticeMode() 回到标准参数新局 -->
+    <div id="tutorialProgressBar">
+        <div class="progress-header">
+            <span class="progress-title" id="tutorialTitle">基础挑战</span>
+            <span class="progress-text" id="tutorialProgressText">0/5</span>
+            <button class="practice-exit-btn" id="practiceExitBtn" type="button"
+                    onclick="exitPracticeMode()" style="display:none;">退出练习</button>
+        </div>
+        <div class="progress-track">
+            <div class="progress-fill" id="tutorialProgressFill"></div>
+        </div>
+    </div>
+
+    <!-- 区块：主按钮条（游戏操作区）
+         新游戏 / 🎯挑战 / 教学 / 难度四个入口；新游戏由 10-game.js 绑定，
+         挑战 / 教学 / 难度分别由 08-ui.js 与 09-tutorial.js 接管，
+         「🎯挑战」集中展示挑战进度与练习 / 挑战入口 -->
+    <section class="hud" aria-label="游戏操作">
+        <div class="panel">
+            <button id="reset">新游戏</button>
+            <button id="challengeBtn" onclick="openChallengeModal()">挑战🎯</button>
+            <button id="tutorialBtn" onclick="openTeachMode()">教学🧐</button>
+            <button id="difficultyBtn" onclick="openDifficultyModal()">难度🕹️</button>
+        </div>
+
+        <!-- 每日挑战状态条：每日任务对局中显示当前任务与退出入口；
+             显隐与文案由 22-daily.js 的 showDailyBar / hideDailyBar 控制 -->
+        <div class="daily-mode-bar" id="dailyBar" style="display:none;" role="status">
+            <span id="dailyBarText">📆 每日挑战</span>
+            <button type="button" id="dailyBarExit" onclick="exitDailyMode()">退出每日挑战</button>
+        </div>
+
+        <!-- 教学专用进度条：进入教学关卡后显示，当前关卡的操作进度由
+             09-tutorial.js 写入 #teachProgressFill -->
+        <div class="teach-progress-bar-inline" id="teachProgressBar" style="display:none;">
+            <span class="teach-progress-title" id="teachProgressTitle">教学进度</span>
+            <div class="teach-progress-track">
+                <div class="teach-progress-fill" id="teachProgressFill"></div>
+            </div>
+            <span class="teach-progress-text" id="teachProgressText">0/12</span>
+        </div>
+
+        <!-- 区块：计时与放置数
+             计时器由 03-timer.js 约每 33ms 刷新一次；已放置雷数由
+             06-render.js 的 render() 同步（不变量：DOM 数字要等于状态雷数）。
+             已放置雷数与硬核「地块准确数」包在 .hud-stats 里：宽屏同一行、
+             窄屏上下两行；准确数只在硬核局显示（显隐与数值由 06-render.js
+             的 refreshHardcoreStat() 维护） -->
+        <div class="hud-meta">
+            <div class="timer-box" id="timer">00:00.00</div>
+            <div class="hud-stats">
+                <div class="info placed-info">💣 已放置雷数：<span id="placed">0</span>/<span id="max">0</span></div>
+                <button class="rm-inline-newgame" id="rmInlineNewGame" type="button" title="开始新游戏">新游戏</button>
+                <div class="info hc-info" id="hcInfo" style="display:none;">🧩 地块准确数：<span id="hcAccNum">0</span>/<span id="hcAccTotal">0</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 区块：棋盘托盘
+         #board 是唯一由脚本填充的棋盘容器，初始为空：06-render.js 以差量渲染
+         写入格子，07-board.js 在其上绑定拖拽 / 点选 / 右键删除。
+         初始先隐藏，第一局生成完成后再由 06-render.js 的
+         hideBoardLoading() 显示，期间用下方的 #boardLoading 占位遮丑 -->
+    <div class="board-tray">
+        <!-- 棋盘行：桌面端「棋盘 + 右侧常驻 tips 列」并排；窄屏改为上下堆叠。
+             托盘在布局骨架里是 display:contents，实际参与排版的是本行。
+             tips 列在桌面端绝对定位、不参与排版，因此棋盘始终位于页面中间；
+             右侧空间不足时 06-render 的 syncBoardTipsPlacement() 给 body 加
+             tips-stack 类，并把 tips 列移到地雷槽正下方 -->
+        <div class="board-row" id="boardRow">
+            <div class="board-wrap" id="boardWrap">
+                <div id="board" class="board" style="display:none;"></div>
+                <!-- 棋盘右侧 tips 列：同一时间只显示一张卡——经典 / 硬核 / 自由等
+                     模式显示操作 tips（蓝色版面）；骨牌局（body.tetris-mode）改为
+                     显示俄罗斯方块模式 tips（红色版面）并隐藏操作 tips，
+                     两张卡不叠加。
+                     显示 / 隐藏与左右摆放 / 堆叠判定由样式表 71.2 / 71.4 与
+                     06-render.js#syncBoardTipsPlacement() 共同维护；
+                     「当前操作方式」徽章文本由 07-board.js#setPlaceMode()
+                     更新 -->
+                <div class="board-tips-col" id="boardTipsCol">
+                    <aside class="board-tips ops-tips" id="boardTips" aria-label="操作提示">
+                        <div class="board-tips-head"><span>ℹ️ 操作tips</span><button class="board-tips-x" type="button" title="折叠提示" aria-label="折叠提示" onclick="toggleBoardTips()">⨉</button></div>
+                        <ul class="board-tips-list">
+                            <li><b>放置</b>：拖拽地雷到棋盘松手，或先点选再点格子</li>
+                            <li><b>删除</b>：右键已放地雷；手机长按 / 双击</li>
+                        </ul>
+                        <div class="board-tips-note ops-tips-mode">当前操作方式：<b id="modeBadge">拖拽</b> <span class="rule-mode-link" onclick="openSettingSidebar()">⚙️切换</span></div>
+                    </aside>
+                    <aside class="board-tips tetris-tips" id="tetrisTips" aria-label="俄罗斯方块操作提示">
+                        <div class="board-tips-head"><span>🐻 俄罗斯方块模式tips</span><button class="board-tips-x" type="button" title="折叠提示" aria-label="折叠提示" onclick="toggleBoardTips()">×</button></div>
+                        <ul class="board-tips-list">
+                            <li><b>旋转</b>：悬停骨牌卡点右上角 ↻；<br>已放骨牌双击可绕锚点旋转</li>
+                            <li><b>贴边</b>：骨牌超出棋盘的部分不产生任何影响</li>
+                            <li><b>技巧</b>：先拼出远离边界的部分，再把边界上的搞定</li>
+                            <li><b>???</b>：传统俄罗斯方块游戏的游戏区域是10列20行哦</li>
+                        </ul>
+                    </aside>
+                    <button class="board-tips-reopen" id="boardTipsReopen" type="button" title="展开提示" aria-label="展开提示" onclick="toggleBoardTips()">ℹ️</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：加载中占位
+         棋盘 / 地雷槽尚未生成或正在生成时显示，生成完成后立即隐藏；
+         显隐由 06-render.js 的 showBoardLoading() / hideBoardLoading() 控制。
+         放在 .board-tray 之外：托盘在 #board 隐藏时会整块隐藏，
+         放在里面会被一起隐藏 -->
+    <div class="board-loading" id="boardLoading" role="status" aria-live="polite">
+        <span class="board-loading-bomb" aria-hidden="true">💣</span>
+        <span class="board-loading-text">加载中<span class="board-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>
+    </div>
+
+    <!-- 区块：教学完成弹窗
+         单关教学通过后由 09-tutorial.js 弹出，「下一关」推进关卡、
+         末关显示「完成」与「进入基础挑战」；退出教学统一由地雷槽底部
+         （教学气泡之外）的按钮（#teachExitBtn）负责，本弹窗不提供退出入口 -->
+    <div class="teach-complete-modal" id="teachCompleteModal">
+        <div class="icon" id="teachCompleteIcon">🎉</div>
+        <h2 id="teachCompleteTitle">做得好！</h2>
+        <p id="teachCompleteText">你已完成本关教学！</p>
+        <div id="teachModalBtns">
+            <button id="teachNextBtn" onclick="teachNextLevel()">下一关 ➡️</button>
+            <button id="teachPracticeBtn" onclick="teachExitToPractice()" style="margin-left:10px;background:#4299e1;color:#fff;display:none;">📖 进入基础挑战</button>
+        </div>
+    </div>
+
+    <!-- 区块：创造模式面板
+         布局：顶部信息条 → 创造棋盘 → 「地雷槽 | 题库码」左右并排
+         （窄屏自动上下堆叠）→ 底部退出按钮；
+         全部显隐与内容由 11-create.js 控制 -->
+    <div class="create-mode-panel" id="createModePanel">
+        <div class="create-info-bar" id="createInfoBar" style="display:none;">
+            <span class="info-chip">棋盘 <strong id="infoRows">-</strong> 行 × <strong id="infoCols">-</strong> 列</span>
+            <span class="info-chip">已放地雷 <strong id="infoPlaced">0</strong></span>
+            <span class="info-chip">可用类型 <strong id="infoTypes">-</strong></span>
+        </div>
+
+        <div id="createBoardArea" style="position:relative;display:none;"></div>
+
+        <!-- 编辑区：左侧地雷槽、右侧题库码卡片并排；两块内容的显隐仍分别由
+             11-create.js 的 initCreateBoard / fullReset 控制 -->
+        <div class="create-edit-row" id="createEditRow">
+            <div id="createMineSlot" class="mine-slot-box" style="display:none;"></div>
+
+            <!-- 题库码卡片：把当前创造题目编码成可分享文本，配合 11-create.js 的
+                 生成 / 复制逻辑使用；布局为「标题 → 全宽码框 → 按钮同排」 -->
+            <div class="create-card" id="createCodeCard" style="display:none;">
+                <div class="create-card-title">
+                    <span class="title-icon">🔗</span>题库码
+                    <span class="create-card-sub">生成后分享，好友粘贴即可挑战</span>
+                </div>
+                <div class="code-output" id="puzzleCodeOutput">点击生成后显示</div>
+                <div class="create-code-actions">
+                    <button class="create-btn-primary" onclick="generatePuzzleCode()">🔧 生成题库码</button>
+                    <button class="share-btn" id="shareCodeBtn" onclick="copyPuzzleCode()" disabled>🤝 分享</button>
+                </div>
+                <div class="create-code-hint">
+                    <span>① 摆好地雷后点「生成题库码」</span>
+                    <span>② 「分享」会复制带分享文案的题库码</span>
+                    <span>③ 好友在「✍️创造」侧栏粘贴并「应用」</span>
+                </div>
+            </div>
+        </div>
+        <button class="back-btn" onclick="exitCreateMode()">🔙退出创造模式</button>
+    </div>
+
+    <!-- 区块：地雷 dock（含教学气泡）
+         #slot 是玩家放置地雷的来源，由 06-render.js 的 renderSlot() 渲染；
+         内嵌 #teachBubble 是教学提示气泡，规则高亮卡、文案与进度由
+         09-tutorial.js 按关卡填写。槽位内部底部还有「清空放置」入口
+         （绝对定位、不参与宽度计算，教学模式下随槽位隐藏） -->
+    <div class="mine-slot-box" id="slot" style="display:none;">
+        <div class="teach-bubble" id="teachBubble">
+            <div class="teach-progress" id="teachProgress"></div>
+            <div class="teach-bubble-head">
+                <div class="teach-bubble-icon" id="teachBubbleIcon">📖</div>
+                <div class="teach-bubble-title" id="teachBubbleTitle">教学关卡</div>
+            </div>
+            <div class="teach-rule-card" id="teachRuleCard"></div>
+            <div class="teach-bubble-main">
+                <div class="teach-bubble-text" id="teachBubbleText">欢迎来到教学！</div>
+                <div class="teach-bubble-mines" id="teachBubbleMines"></div>
+            </div>
+            <div class="teach-bubble-hint" id="teachBubbleHint">按提示操作即可</div>
+        </div>
+        <!-- 清空放置：位于地雷槽内部底部；绝对定位 + 预留底部内边距，
+             不参与槽位的宽度计算，所以雷种少时白底也不会被撑宽 -->
+        <div class="slot-clear-bar" id="slotClearBar">
+            <button class="slot-clear-btn" id="slotClearBtn" type="button">🧹 清空放置<span class="slot-clear-count" id="slotClearCount">0</span></button>
+        </div>
+    </div>
+
+    <!-- 区块：退出教学
+         完全独立于 #slot / 教学气泡的按钮条，排在地雷槽正下方，
+         默认隐藏、仅教学模式下（body.teach-mode）显示；每关完成弹窗里
+         不再单独提供退出入口 -->
+    <div class="teach-exit-bar" id="teachExitBar">
+        <button class="teach-exit-btn" id="teachExitBtn" type="button"
+                onclick="teachExit()">⬅️ 退出教学</button>
+    </div>
+
+    <!-- 区块：预设开局卡片
+         预设难度在题目揭晓前显示，点击「开始」后才展开棋盘并启动计时；
+         由 08-ui.js 显示，10-game.js 的 beginPresetGame() 接手开局 -->
+    <div class="preset-start-card" id="presetStartCard" style="display:none;">
+        <div class="preset-start-mode mode-classic" id="presetStartMode">🎯 经典模式</div>
+        <div class="preset-start-icon" id="presetStartIcon">😎</div>
+        <div class="preset-start-title" id="presetStartTitle">准备好了吗？</div>
+        <div class="preset-start-desc" id="presetStartDesc">点击开始后题目将展现并启动计时(≧▽≦)</div>
+        <button class="preset-start-btn" id="presetStartBtn" onclick="beginPresetGame()">开始</button>
+        <div class="preset-start-tag" id="presetStartTag"><span id="presetStartTagText">简单</span></div>
+    </div>
+
+    <!-- 区块：通关结果卡
+         通关后由 08-ui.js 的 checkWin() 调用 showWinResult() 填充并显示；
+         四种变体共用同一张卡：自由 / 题库码（只有题目信息）、预设难度
+         （完成时间 + 第 N 次通关）、脑王首通（金色 + 奉上墨镜）、脑王复通
+         （金色 + 第 N 次）。配色与金色庆祝由 .win-card.variant-* 与
+         showWinResult 切换；卡面与卡内色块均为不透明纯色。关闭函数为
+         closeWinResult()，关闭后按当前难度自动开新局。 -->
+    <div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+        <div class="win-card" id="winCard">
+            <div class="win-icon" id="winIcon">🎉</div>
+            <h2 class="win-title" id="winTitle">搞定！ヾ(≧▽≦*)o</h2>
+            <div class="win-mode" id="winMode">🎯 经典模式</div>
+            <div class="win-params" id="winParams">棋盘 8×8 · 总雷数 4</div>
+            <div class="win-result" id="winResult" hidden>
+                <span class="win-result-label">⏱️ 完成时间</span>
+                <span class="win-time" id="winTime">00:00.00</span>
+                <span class="win-record" id="winRecord" hidden>⚡ 刷新最快用时</span>
+            </div>
+            <div class="win-count" id="winCount" hidden></div>
+            <div class="win-egg" id="winEgg" hidden>这副大佬专属墨镜是您的了</div>
+            <div class="win-code" id="winCode" hidden>
+                <div class="win-code-head">📦 题库码</div>
+                <div class="win-code-text" id="winCodeText"></div>
+                <button class="win-code-copy" type="button" onclick="copyWinCode()">复制题库码</button>
+            </div>
+            <button class="win-btn" id="winBtn" type="button" onclick="closeWinResult()">确定</button>
+        </div>
+    </div>
+
+    <!-- 区块：左侧栏开关容器
+         两个悬浮按钮分别展开信息栏与记录栏；点击绑定在 08-ui.js，展开时通过
+         closeSidebarsExcept 保证同一时间只开一侧 -->
+    <div class="left-sidebar-container">
+        <button class="info-sidebar-toggle" id="toggleInfoSidebar">🧭信息</button>
+        <button class="achievement-sidebar-toggle" id="toggleAchSidebar">📝记录</button>
+    </div>
+
+    <!-- 区块：信息侧边栏
+         上半部分是规则信息手风琴（08-ui.js 的 toggleAcc 控制展开 / 收起），
+         下半部分是炸弹信息列表，由 05-generator.js 按已解锁系列生成 -->
+    <div class="info-sidebar" id="infoSidebar">
+        <div class="sidebar-section rm-acc rm-acc-closed" id="accRule">
+            <button class="rm-acc-head" type="button" onclick="toggleAcc('accRule')">
+                <span class="rm-acc-icon">📖</span>
+                <span class="rm-acc-title">规则信息</span>
+                <span class="rm-acc-arrow">▸</span>
+            </button>
+            <div class="rm-acc-body">
+                <div class="rule-content">            
+                <div class="sidebar-title rule-title">📖 规则信息</div>
+                <h3>💡 玩法：反向扫雷（布雷）</h3>
+                <ul>
+                    <li><strong>目标：</strong><br>在棋盘上放置规定数量的地雷（普通雷 + 特殊雷），使得棋盘上每个格子显示的数字，恰好等于它周围（或特定规则下）所有地雷对它的总影响值</li>
+                    <li><strong>操作：</strong><br>点选：点击选中地雷，再点击棋盘放置<br>拖拽：将地雷拖到棋盘上松手<br>删除：右键点击（手机端长按地雷）</li>
+                    <li><strong>胜利条件：</strong><br>所有地雷放完，且棋盘数字与地雷影响匹配（棋盘上都是🟩）</li>
+                </ul>
+                <h3>🧩 地块状态解读</h3>
+                <p>游戏会根据你当前的布雷情况，实时用颜色提示每个格子：</p>
+                <ul>
+                    <li>🟩 合适：该格子的当前影响值 [等于] 显示数字（正确）</li>
+                    <li>🟨 偏低：该格子的当前影响值 [小于] 显示数字（还需在周围加雷）</li>
+                    <li>🟥 偏高：该格子的当前影响值 [大于] 显示数字（还需减少影响值）</li>
+                </ul>
+
+                <h3>🔓 系列开关机制</h3>
+                <ul>
+                    <li>基础系列始终开启，未解锁的系列显示为灰色</li>
+                    <li>其他系列需通过对应挑战（5关）后解锁</li>
+                    <li>解锁后可随时调整开关，无需切换模式</li>
+                    <li>简单/中等：无系列门槛，可直接开始✅</li>
+                    <li>困难：需开启≥3个系列开关</li>
+                    <li>地狱👿：需开启<b>至少5个</b>（共6个）系列开关</li>
+                    <li>脑王🤯：地狱通关≥10次 + 开启<b>至少5个</b>（共6个）系列开关</li>
+                    <li>🔧自由模式：可自定义参数，不记录成绩</li>
+                </ul>
+
+                <h3>🪚 硬核模式</h3>
+                <ul>
+                    <li>在「🎲 更多玩法」里开启</li>
+                    <li>隐藏 🟩🟨🟥 三态配色，<br>数字格变成灰白色、数值为 0 的空地变成蓝色，颜色不再随局面变化</li>
+                    <li>开启期间「🔺实时影响」与「👀效果预览」被锁定</li>
+                    <li>状态行显示「💣 已放置雷数：n/m」；硬核局还显示「🧩 地块准确数：x/x」</li>
+                </ul>
+
+                <h3>🐻 俄罗斯方块模式</h3>
+                <ul>
+                    <li>在「🎲 更多玩法」里开启</li>
+                    <li>地雷槽换成 I/O/J/L/S/Z/T 七种四格骨牌，槽内可旋转；</li>
+                    <li>每块骨牌覆盖的 4 格各 +1；自身格不可叠放，影响值可叠加</li>
+                    <li>双击棋盘上已放置的骨牌可绕锚点顺时针旋转；右键 / 长按删除整块</li>
+                    <li>仅预设难度 / 自由模式生效，成绩单独记在「📝记录 → 成绩 → 俄罗斯方块」标签</li>
+                </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 炸弹信息：按已解锁系列列出雷种、影响规则与示意图 -->
+        <div class="sidebar-section rm-acc rm-acc-open" id="accMine">
+            <div class="sidebar-title boom-title">ℹ️ 炸弹信息</div>
+            <div class="rm-acc-body">
+                <div id="mineInfoList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：右侧栏开关容器
+         创造 / 设置两个入口，展开与互斥逻辑同样在 08-ui.js -->
+    <div class="right-sidebar-container">
+        <button class="create-sidebar-toggle" id="toggleCreateSidebar">✍️创造</button>
+        <button class="setting-sidebar-toggle" id="toggleSettingSidebar">⚙️设置</button>
+    </div>
+
+    <!-- 区块：成绩与成就侧边栏
+         顶部统计 + 两个可折叠子区（成绩 / 成就）：
+           · 折叠面板结构与信息栏「规则信息」一致（标题即按钮 + 箭头 + 内容区），
+             默认折叠成绩、成就默认展开；
+           · 两个子区的条目统一使用「挑战」的轻量卡片语言（14px 圆角 / 浅灰底 /
+             左侧标题 + 右侧徽标），数据分别由 08-ui.js / 13-achievements.js 渲染，
+             全部来自 01-storage.js 的签名存档容器；
+           · 「挑战」进度区位于主按钮「🎯挑战」打开的弹窗里，不在本侧栏内。 -->
+    <div class="achievement-sidebar" id="achSidebar">
+        <div class="achievement-stats" id="achStats">
+            <span class="stats-num" id="achUnlockedCount">0</span>
+            <span class="stats-label">/ <span id="achTotalCount">0</span>🏆 成就已解锁</span>
+        </div>
+        <!-- 成绩区（默认折叠）：按难度列出最快纪录与通关次数 -->
+        <div class="record-panel record-acc record-acc-closed" id="recSection">
+            <button class="record-acc-head" type="button" onclick="toggleRecordAcc('recSection')"
+                    aria-expanded="false" aria-controls="achRecordList">
+                <span class="record-acc-icon">🥇</span>
+                <span class="record-acc-title">成绩</span>
+                <span class="record-acc-hint" id="recSectionHint"></span>
+                <span class="record-acc-arrow" aria-hidden="true">▸</span>
+            </button>
+            <div class="record-acc-body">
+                <!-- 成绩筛选：全部 / 经典 / 硬核 / 俄罗斯方块四个标签，位于列表上方；
+                     选中态与列表过滤由 08-ui.js 的 setRecordFilter(mode) 控制 -->
+                <div class="record-filter-tabs" role="tablist" aria-label="成绩筛选">
+                    <button class="record-filter-tab active" type="button" role="tab" data-mode="all" onclick="setRecordFilter('all')">全部</button>
+                    <button class="record-filter-tab" type="button" role="tab" data-mode="classic" onclick="setRecordFilter('classic')">经典</button>
+                    <button class="record-filter-tab" type="button" role="tab" data-mode="hardcore" onclick="setRecordFilter('hardcore')">硬核</button>
+                    <button class="record-filter-tab" type="button" role="tab" data-mode="tetris" onclick="setRecordFilter('tetris')">俄罗斯方块</button>
+                </div>
+                <div id="achRecordList"></div>
+            </div>
+        </div>
+        <!-- 成就区（默认展开）：成就解锁总览，隐藏成就在解锁前不进入列表 -->
+        <div class="record-panel record-acc record-acc-open" id="achSection">
+            <button class="record-acc-head" type="button" onclick="toggleRecordAcc('achSection')"
+                    aria-expanded="true" aria-controls="achList">
+                <span class="record-acc-icon">🏆</span>
+                <span class="record-acc-title">成就</span>
+                <span class="record-acc-hint" id="achSectionHint"></span>
+                <span class="record-acc-arrow" aria-hidden="true">▸</span>
+            </button>
+            <div class="record-acc-body">
+                <div id="achList"></div>
+            </div>
+        </div>
+        <div class="sidebar-version">谢谢你玩[反向💣扫雷]<br>o(*^▽^*)┛</div>
+    </div>
+
+    <!-- 区块：成就解锁弹层
+         成就达成瞬间由 13-achievements.js 填入图标、名称与描述并显示，
+         3 秒后自动收起；多个成就同时达成时排队逐个展示 -->
+    <div class="achievement-popup-overlay" id="achPopupOverlay">
+        <div class="achievement-popup" id="achPopup">
+            <div class="popup-emoji" id="popupEmoji">🏆</div>
+            <div class="popup-text">
+                <h3>🎉 成就解锁！</h3>
+                <div class="popup-name" id="popupName"></div>
+                <div class="popup-desc" id="popupDesc"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：创造侧边栏
+         棋盘尺寸、题库码输入与该模式的操作说明；按钮全部调用 11-create.js
+         暴露的全局函数 -->
+    <div class="create-sidebar" id="createSidebar">
+        <!-- 棋盘尺寸：行 / 列各 4 ~ 20，可通过按钮步进或直接输入设定 -->
+        <div class="sidebar-section">
+            <div class="sidebar-title create-title">📐 棋盘尺寸</div>
+            <div class="create-size-row">
+                <div class="create-size-field">
+                    <label>横·行数</label>
+                    <div class="create-size-control">
+                        <button class="create-size-btn minus" onclick="createSizeStep('rows',-1)">−</button>
+                        <input class="create-size-display" id="createSize" type="number" value="10" min="4" max="20" onchange="createSizeInput('rows',this.value)">
+                        <button class="create-size-btn plus" onclick="createSizeStep('rows',1)">+</button>
+                    </div>
+                </div>
+                <div class="create-size-x">×</div>
+                <div class="create-size-field">
+                    <label>竖·列数</label>
+                    <div class="create-size-control">
+                        <button class="create-size-btn minus" onclick="createSizeStep('cols',-1)">−</button>
+                        <input class="create-size-display" id="createSize2" type="number" value="10" min="4" max="20" onchange="createSizeInput('cols',this.value)">
+                        <button class="create-size-btn plus" onclick="createSizeStep('cols',1)">+</button>
+                    </div>
+                </div>
+            </div>
+            <div class="create-size-hint">范围 4~20 行/列</div>
+            <div class="create-error" id="createError"></div>
+            <div class="create-btn-group" style="margin-top:14px;">
+                <button class="create-btn" onclick="initCreateBoard()">🛠️ 生成空棋盘</button>
+            </div>
+        </div>
+        <!-- 题库码：粘贴他人分享的编码即可载入对应题目 -->
+        <div class="sidebar-section">
+            <div class="sidebar-title create-title">✍️ 题库码</div>
+            <div class="puzzle-input-group">
+                <input type="text" id="puzzleCodeInput" placeholder="粘贴题库码">
+                <button class="apply-input-btn" onclick="applyPuzzleCode()">应用</button>
+                <button class="clear-input-btn" onclick="clearPuzzleInput()">清空</button>
+            </div>
+            <div class="create-size-hint">粘贴他人分享的题库码，即可载入该题目</div>
+        </div>
+        <div class="sidebar-section">
+            <div class="tip-note">🛠️ 生成空棋盘后，主页面会切换为创造棋盘<br>退出创造将回到新的一局</div>
+        </div>
+    </div>
+
+    <!-- 区块：设置侧边栏
+         系统组「设置」入口打开本侧栏，展示操作方式、音量（含外链播放器开关）、
+         地块提示三个分区。前者由 07-board.js /
+         12-settings.js 持久化，外链开关由 17-bili.js 接管，地块提示由 06-render.js 控制。 -->
+    <div class="setting-sidebar" id="settingSidebar">
+        <div class="sidebar-section" id="ModeSetting">
+            <div class="sidebar-title mode-title">🖱️ 操作方式</div>
+            <div class="mode-switch" id="modeSwitch">
+                <button class="mode-switch-btn" id="modeBtnDrag" onclick="setPlaceMode('drag')">
+                    <span class="mode-switch-emoji">✋</span>拖拽放置
+                </button>
+                <button class="mode-switch-btn" id="modeBtnClick" onclick="setPlaceMode('click')">
+                    <span class="mode-switch-emoji">🖱️</span>点选放置
+                </button>
+            </div>
+            <div class="mode-hint" id="modeHint">按住地雷拖到棋盘格子上松手即可放置</div>
+        </div>
+        <div class="sidebar-section" id="SoundSetting">
+            <div class="sidebar-title sound-title">🔊 音量设置</div>
+            <div class="sound-hint"><br></div>
+            <div class="sound-item">
+                <div class="sound-item-head">
+                    <span class="sound-item-label">🎵 背景音乐</span>
+                    <span class="value-display bgm-value" id="bgmValue">50%</span>
+                </div>
+                <input type="range" min="0" max="100" value="50" class="sound-slider bgm-slider" id="bgmSlider">
+            </div>            
+            <div class="sound-hint"><br></div>
+            <div class="sound-item">
+                <div class="sound-item-head">
+                    <span class="sound-item-label">💥 游戏音效</span>
+                    <span class="value-display sfx-value" id="sfxValue">50%</span>
+                </div>
+                <input type="range" min="0" max="100" value="50" class="sound-slider sfx-slider" id="sfxSlider">
+            </div>
+            <div class="sound-hint"><br></div>
+            <!-- 外链播放器开关：开启后背景音乐被压到 0（滑块数值与存档保持不变，
+                 显示为 0%（播放器）），右上角出现 🎵 悬浮钮；关闭后按滑块值恢复
+                 BGM 并停止播放器。开关、显隐与播放逻辑都在 17-bili.js -->
+            <div class="switch-row">
+                <div class="switch-label">🎧 音乐播放器</div>
+                <div class="switch-toggle" id="biliToggle" onclick="toggleBiliPlayer()"></div>
+            </div>
+            <div class="switch-hint">开启后<strong>关闭游戏背景音乐</strong>，页面右上角<strong>🎵 音乐</strong>处可播放 B 站外链歌单</div>
+            <div class="sound-hint"><br></div>
+        </div>
+        <div class="sidebar-section" id="SuggestiveSetting">
+            <div class="sidebar-title hint-title">🔢 地块提示</div><br>
+            <div class="switch-row">
+                <div class="switch-label">🔺 实时影响</div>
+                <div class="switch-toggle" id="influenceHintToggle" onclick="toggleInfluenceHint()"></div>
+            </div>
+            <div class="switch-hint">开启后，当前影响值 <strong>不为 0</strong> 且 <strong>不等于题目数字</strong> 的地块，会在右下角显示该地块当前的实时影响值<br><br></div>
+            <div class="switch-row">
+                <div class="switch-label">👀 效果预览</div>
+                <div class="switch-toggle" id="effectPreviewToggle" onclick="toggleEffectPreview()"></div>
+            </div>
+            <div class="switch-hint">开启后，<strong>拖拽</strong>地雷时（鼠标 / 触屏）悬浮在棋盘格上，会显示<strong>放置后</strong>受影响地块的三色状态及影响值<br><br></div>
+            <!-- 硬核模式锁定提示：两项地块提示在硬核模式下不可开启 -->
+            <div class="switch-hint hc-lock-note" id="hcLockNote" style="display:none;">🪚 硬核模式已开启：以上两项地块提示被锁定，点击开关可退出硬核模式</div>
+        </div>
+    </div>
+
+    <!-- 区块：个性化侧边栏
+         系统组「个性化」入口打开本抽屉，展示页面背景 / 棋盘色系 / 普通雷 emoji；
+         接线与实时应用都在 19-personalize.js。
+         背景场景按需创建，色系通过 :root 变量下发，普通雷只替换 M.normal.e。 -->
+    <div class="setting-sidebar rm-category-sidebar" id="personalizeSidebar" aria-label="个性化">
+        <div class="sidebar-section" id="PersonalizeSection">
+            <div class="sidebar-title">👕 个性化</div>
+            <div class="personalize-group pers-acc pers-acc-closed" id="persBg">
+                <button class="pers-acc-head" type="button" onclick="togglePersAcc('persBg')"
+                        aria-expanded="false" aria-controls="persBgBody">
+                    <span class="personalize-label">🏠 页面背景</span>
+                    <span class="personalize-current" id="bgChoiceName">默认</span>
+                    <span class="pers-acc-arrow" aria-hidden="true">▸</span>
+                </button>
+                <div class="pers-acc-body" id="persBgBody">
+                    <div class="bg-choice-grid" id="bgChoiceGrid" role="group" aria-label="页面背景"></div>
+                    <div class="pers-toggle-row">
+                        <span class="pers-toggle-label">🎨 主题色跟随</span>
+                        <button class="pers-toggle" id="bgThemeFollow" type="button" role="switch"
+                                aria-checked="true" aria-label="背景颜色跟随主题色"></button>
+                    </div>
+                    <div class="personalize-hint">开启后 WebGL 动态背景跟随「棋盘色系」换色</div>
+                </div>
+            </div>
+            <div class="personalize-group pers-acc pers-acc-closed" id="persPalette">
+                <button class="pers-acc-head" type="button" onclick="togglePersAcc('persPalette')"
+                        aria-expanded="false" aria-controls="persPaletteBody">
+                    <span class="personalize-label">🌈 棋盘色系</span>
+                    <span class="personalize-current" id="paletteChoiceName">经典</span>
+                    <span class="pers-acc-arrow" aria-hidden="true">▸</span>
+                </button>
+                <div class="pers-acc-body" id="persPaletteBody">
+                    <div class="palette-choice-grid" id="paletteChoiceGrid" role="group" aria-label="棋盘色系"></div>
+                    <div class="personalize-hint">依次为「正确 / 偏低 / 偏高」三态</div>
+                </div>
+            </div>
+            <div class="personalize-group pers-acc pers-acc-closed" id="persEmoji">
+                <button class="pers-acc-head" type="button" onclick="togglePersAcc('persEmoji')"
+                        aria-expanded="false" aria-controls="persEmojiBody">
+                    <span class="personalize-label">💣 普通雷 emoji</span>
+                    <span class="personalize-current" id="mineEmojiChoiceName">经典</span>
+                    <span class="pers-acc-arrow" aria-hidden="true">▸</span>
+                </button>
+                <div class="pers-acc-body" id="persEmojiBody">
+                    <div class="emoji-choice-grid" id="mineEmojiGrid" role="group" aria-label="普通雷 emoji"></div>
+                    <div class="personalize-hint">替换普通雷的图标</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：系统侧边栏
+         存档管理 / 关于共享此抽屉；窄屏下由 25-dock.js 临时移回设置侧栏，保持原版布局。
+         存档管理接线在 15-boot.js；关于版本号由 12-settings.js 写入。 -->
+    <div class="setting-sidebar rm-category-sidebar" id="systemSidebar" aria-label="系统">
+        <!-- 存档管理：折叠分组（默认收起）。导出 / 导入 / 清空同排，详情改为
+             状态徽章后的「📄详情」文字入口，接线在 15-boot.js；导入会先验签
+             并弹三选一确认框，写入前留快照，可撤销 -->
+        <div class="sidebar-section set-acc rm-acc rm-acc-closed" id="SaveManage">
+            <button class="rm-acc-head" type="button" onclick="toggleAcc('SaveManage')" aria-expanded="false">
+                <span class="rm-acc-icon">💾</span>
+                <span class="rm-acc-title">存档管理</span>
+                <span class="rm-acc-arrow">▸</span>
+            </button>
+            <div class="rm-acc-body">
+                <div class="save-manage-row save-manage-main">
+                    <button class="apply-input-btn" onclick="RMSave.exportSave()">📤 导出</button>
+                    <button class="apply-input-btn" onclick="RMSave.pickFile()">📥 导入</button>
+                    <button class="clear-input-btn" onclick="RMSave.resetSave()">🗑️ 清空存档</button>
+                </div>
+                <input type="file" id="saveFileInput" accept="application/json,.json" style="display:none">
+                <div class="save-hint" id="saveHint">存档将导出为 JSON 文件<br>换设备 / 清缓存前可备份 🧳</div>
+            </div>
+        </div>
+        <!-- 关于：折叠分组（默认收起）。版本号由 12-settings.js 从 RM.VERSION
+             写入，更新公告为静态摘要 -->
+        <div class="sidebar-section set-acc rm-acc rm-acc-closed" id="AboutSection">
+            <button class="rm-acc-head" type="button" onclick="toggleAcc('AboutSection')" aria-expanded="false">
+                <span class="rm-acc-icon">ℹ️</span>
+                <span class="rm-acc-title">关于</span>
+                <span class="rm-acc-arrow">▸</span>
+            </button>
+            <div class="rm-acc-body">
+                <div class="about-version">🔧 版本号 <strong id="aboutVersion">V1.7.1-test-only</strong></div>
+                <div class="about-announce">
+                    <div class="about-announce-title">📣 更新公告</div>
+                    <ul class="about-announce-list">
+                        <li><b>V1.7.1</b>：每日挑战接入硬币奖励：每个任务 +1🪙，当日完成全部四个任务额外 +1🪙（每天最多 5🪙，重玩已完成任务不重复给分）；新增「硬币商店」（每日挑战按钮下方「N🪙」入口，PC 端按钮宽度与每日挑战对齐，手机端位于底部可折叠按钮条）：6 套 WebGL 稀有背景 10🪙、34 个普通雷样式 2🪙，背景卡支持预览窗口，设置栏 / 商店中点击未解锁项会确认是否兑换；钱包只存已花费与已拥有，余额由打卡记录现算；😎「脑王认证」改为首次通关脑王自动解锁；测试者工具下载的测试存档额外解锁全部外观（含 😎 脑王认证）</li>
+                        <li><b>V1.7.0</b>：新增「每日挑战」：标题下方（手机端主按钮条中间）的打卡按钮随连续天数由黑灰渐黄，达到 7 天变金冒小火星，达到 30 天呈红底火苗与火星；面板含 GitHub 风格打卡日历、当前 / 总 / 最高连续天数与 4 个每日固定任务（💣基本功 / 🗿高质量 / 🪚硬实力 / 🐻北冰洋），棋盘由当天日期种子生成、所有玩家当日题目相同，完成任意一个即打卡，当日完成任务越多日历绿色越深、已完成的任务按钮变为「再玩一次」；修复自定义背景下关卡计时器与放置数被背景层遮住的问题</li>
+                    </ul>
+                </div>
+                <!-- 测试者工具：只构造并下载测试存档，不读写当前存档；具体数据由
+                     15-boot.js 的 downloadTestSave() 生成
+                     （全系列解锁 + 脑王门槛满足） -->
+                <div class="about-tester">
+                    <div class="about-announce-title">🔬 测试者工具</div>
+                    <div class="about-test-hint">下载「全系列解锁 + 全预设难度可玩 + 全部外观（含 😎）」测试存档</div>
+                    <button class="apply-input-btn about-test-btn" id="testSaveBtn" type="button"
+                            onclick="RMSave.downloadTestSave()">⬇️ 下载测试存档</button>
+                </div>
+                <div class="about-foot">© 2026 L1Nzy · lin060911@qq.com</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：新手引导层
+         小手 emoji、目标高亮环与一句话气泡都在运行时由 16-guide.js 生成；
+         自身 pointer-events:none，不拦截任何点击与拖拽 -->
+    <div class="guide-layer" id="guideLayer" aria-hidden="true"></div>
+
+    <!-- 区块：页脚
+         署名与联系方式，纯静态文本，脚本不依赖 -->
+    <footer class="sidebar-version">ReverseMinesweeper V1.7.1-test-only<br>© 2026 L1Nzy<br>lin060911@qq.com</footer>
+
+    <!-- 区块：脚本加载区（顺序即依赖）
+         26 个外部脚本按 00 → 18 → 20-webgl-bg → 19-personalize → 21-daily-core
+         → 22-daily → 23-shop-core → 24-shop → 25-dock 的依赖顺序同步执行，
+         共享同一个全局作用域：前一个模块用 function 声明或全局变量暴露的能力，
+         后一个模块直接使用，因此顺序即依赖，不能调换。各模块职责如下：
+           00-core          RM 命名空间、常量、全局状态与错误兜底
+           01-storage       紧凑签名存档引擎、系列解锁、成绩与胜场、导入导出
+           02-audio         AudioFX 音效与 RetroBGM 背景音乐
+           03-timer         计时器（单调时钟）
+           04-mines         雷种图鉴与各雷种影响函数
+           05-generator     题目生成、影响值重算、炸弹信息栏
+           06-render        棋盘差量渲染与地雷槽渲染
+           07-board         棋盘尺寸、放置模式、拖拽与放置删除
+           08-ui            侧边栏、系列开关、难度预设、成绩记录、挑战 / 难度弹窗与庆祝特效
+           09-tutorial      系列挑战 / 基础挑战 / 引导教学全流程
+           10-game          新游戏、全局重置、预设开局与页面级事件
+           11-create        创造模式与题库码
+           12-settings      音量持久化与 _gameNS
+           13-achievements  成就系统与 installHooks 钩子装配
+           14-bgeffects     背景漂浮幽灵，只依赖 DOM，位置相对自由
+           15-boot          启动自检与存档管理，排在 14 之后、16 之前
+           16-guide         新手引导层（小手动画 / 高亮 / 提示气泡）
+           17-bili          B 站外链音乐播放器（设置开关 / 悬浮面板 / 歌单）
+           18-splash        启动界面与标题转场（body.startup / playing 状态机）
+           20-webgl-bg      WebGL 动态背景引擎（丝绸 / 隐现 / 极光 / 烟雾 / 波纹 / 月夜）
+           19-personalize   个性化（页面背景 / 棋盘色系 / 普通雷 emoji）
+           21-daily-core    每日挑战数据、日历、任务与主题计算
+           22-daily         每日挑战面板、对局接入与状态条
+           23-shop-core     硬币商店纯数据与纯计算（在售清单 / 钱包 / 余额 / 报价 / 购买）
+           24-shop          硬币商店界面、钱包读写、未解锁兑换与脑王认证解锁
+           25-dock          左侧主导航 Dock（桌面端功能入口、折叠与状态同步）
+
+         顺序说明：00 → 18 共 19 个脚本之后，20-webgl-bg 必须排在 19-personalize
+         之前，供其创建 / 切换 WebGL 背景；21-daily-core → 22-daily 与
+         23-shop-core → 24-shop 依次加载，25-dock 排在最后。
+
+         举例：06-render.js 在顶层就调用 Store.get 读取提示开关，如果它排在
+         01-storage.js 前面，加载阶段就会因 Store 未定义而报错。 -->
+    <script src="js/00-core.js"></script>
+    <script src="js/01-storage.js"></script>
+    <script src="js/02-audio.js"></script>
+    <script src="js/03-timer.js"></script>
+    <script src="js/04-mines.js"></script>
+    <script src="js/05-generator.js"></script>
+    <script src="js/06-render.js"></script>
+    <script src="js/07-board.js"></script>
+    <script src="js/08-ui.js"></script>
+    <script src="js/09-tutorial.js"></script>
+    <script src="js/10-game.js"></script>
+    <script src="js/11-create.js"></script>
+    <script src="js/12-settings.js"></script>
+    <script src="js/13-achievements.js"></script>
+    <script src="js/14-bgeffects.js"></script>
+    <script src="js/15-boot.js"></script>
+    <script src="js/16-guide.js"></script>
+    <script src="js/17-bili.js"></script>
+    <!-- 启动界面与标题转场：排在全部业务模块之后，只依赖 DOM 与已有的全局函数 -->
+    <script src="js/18-splash.js"></script>
+    <!-- WebGL 背景引擎：必须排在 19-personalize 之前，供其创建 / 切换 WebGL 场景 -->
+    <script src="js/20-webgl-bg.js"></script>
+    <!-- 个性化：读取存档并应用外观偏好；依赖前面的 Store / M 与 20-webgl-bg -->
+    <script src="js/19-personalize.js"></script>
+    <script src="js/21-daily-core.js"></script>
+    <script src="js/22-daily.js"></script>
+    <script src="js/23-shop-core.js"></script>
+    <script src="js/24-shop.js"></script>
+    <script src="js/25-dock.js"></script>
+</body>
+</html>

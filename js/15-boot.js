@@ -748,10 +748,10 @@
     }
 
     /**
-     * 测试者工具：生成并下载一份「全部系列解锁 + 所有预设难度可玩 + 商店兑换物品全解锁」
+     * 测试者工具：生成并下载一份「全部系列解锁 + 所有预设难度可玩 + 全部外观解锁」
      * 的测试存档。只构造导出文件、不写入当前存档；脑王门槛由 mineWins.hell = 10 满足。
-     * 商店解锁取自 23-shop-core 的在售清单（6 套 WebGL 背景 + 34 个普通雷样式；
-     * 😎 脑王认证不在售，仍须首次通关脑王）；不写入 spent，保留为 0。
+     * 外观解锁取自 23-shop-core 的在售清单（6 套 WebGL 背景 + 34 个普通雷样式），
+     * 并额外包含特殊解锁的 😎「脑王认证」；不写入 spent，保留为 0。
      * @sideeffect 触发一次文件下载（或退化为文本框），并弹出提示
      */
     function downloadTestSave() {
@@ -772,6 +772,11 @@
             if (shopCore) {
                 allOwnedBg = shopCore.SHOP_BGS.map(function(item) { return item.id; });
                 allOwnedEmoji = shopCore.SHOP_EMOJIS.map(function(item) { return item.id; });
+                /* 😎 脑王认证不在售，但测试存档目标是「所有外观均可直接测试」，
+                 * 一并写入 owned；它不计入商店 34 个已拥有计数 */
+                if (shopCore.BRAIN_REWARD_EMOJI && allOwnedEmoji.indexOf(shopCore.BRAIN_REWARD_EMOJI) === -1) {
+                    allOwnedEmoji.push(shopCore.BRAIN_REWARD_EMOJI);
+                }
             }
             var payload = Store.exportRawMapFile({
                 seriesState: allSeries,
@@ -804,7 +809,7 @@
             });
             var name = "反向扫雷-测试存档-" + dateStamp() + ".json";
             if (!downloadJsonFile(payload, name)) return;
-            RM.toast("已生成测试存档（全系列解锁 · 预设难度全开 · 脑王可用 · 兑换物品全解锁）", 4200);
+            RM.toast("已生成测试存档（全系列解锁 · 预设难度全开 · 全部外观解锁，含 😎 脑王认证）", 4200);
         } catch (e) {
             RM.onError("boot:downloadTestSave", e);
             RM.toast("生成测试存档失败：" + errMsg(e), 4200);

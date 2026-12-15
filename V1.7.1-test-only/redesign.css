@@ -1,0 +1,1049 @@
+/* ==========================================================================
+ * 反向扫雷 · Cloudy Glass 主题重设计（redesign.css）
+ *
+ * 只在 style.css 之后加载，用更高的选择器优先级统一覆盖旧样式：
+ *   1) 桌面端（≥1001px）新增左侧 Dock，全部功能收进左栏；
+ *   2) 主内容区让出左栏空间，标题改为深色液态玻璃顶栏；
+ *   3) 弹窗、抽屉、棋盘托盘、提示卡统一为浅色毛玻璃；
+ *   4) 旧版浮动按钮 / 顶部按钮条只在桌面端隐藏，≤1000px 保持原布局。
+ * 约束：不改动任何模块的 DOM 结构与 JS 逻辑，只覆盖视觉与布局。
+ * ========================================================================== */
+
+/* ---------- 1. 全局变量与默认背景 ---------- */
+
+body.rm-redesign {
+    --rm-dock-w: 238px;
+    --rm-dock-left: 18px;
+    --rm-main-left: calc(var(--rm-dock-w) + var(--rm-dock-left) + 26px);
+    --rm-glass-light: linear-gradient(150deg, rgba(255, 255, 255, .94) 0%, rgba(247, 251, 255, .88) 52%, rgba(255, 255, 255, .92) 100%);
+    --rm-glass-light-soft: linear-gradient(150deg, rgba(255, 255, 255, .91) 0%, rgba(247, 251, 255, .85) 60%, rgba(255, 255, 255, .89) 100%);
+    --rm-glass-dark: linear-gradient(160deg, rgba(10, 18, 34, .80) 0%, rgba(9, 16, 30, .56) 100%);
+    --rm-glass-edge: rgba(255, 255, 255, .66);
+    --rm-glass-edge-strong: rgba(255, 255, 255, .86);
+    --rm-glass-shadow: 0 26px 70px rgba(6, 16, 36, .18), inset 0 1px 0 rgba(255, 255, 255, .84);
+    --rm-glass-shadow-dark: 0 28px 80px rgba(3, 8, 20, .36), inset 0 1px 0 rgba(255, 255, 255, .15);
+}
+
+/* ---------- 2. 通用浅色毛玻璃表面 ---------- */
+
+body.rm-redesign .game-modal {
+    background: radial-gradient(120% 100% at 50% 0%, rgba(14, 26, 48, .22), rgba(4, 9, 18, .62));
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    backdrop-filter: blur(16px) saturate(135%);
+}
+
+body.rm-redesign .game-modal-card,
+body.rm-redesign .auto-modal,
+body.rm-redesign .win-card,
+body.rm-redesign .teach-complete-modal,
+body.rm-redesign .preset-start-card,
+body.rm-redesign .shop-preview-card {
+    background: var(--rm-glass-light);
+    border: 1px solid var(--rm-glass-edge);
+    -webkit-backdrop-filter: blur(38px) saturate(185%);
+    backdrop-filter: blur(38px) saturate(185%);
+    box-shadow: var(--rm-glass-shadow);
+}
+
+body.rm-redesign .game-modal-card {
+    border-radius: 32px;
+}
+
+body.rm-redesign .auto-modal,
+body.rm-redesign .teach-complete-modal,
+body.rm-redesign .preset-start-card {
+    border-radius: 34px;
+}
+
+body.rm-redesign .auto-modal-overlay {
+    background: radial-gradient(120% 100% at 50% 0%, rgba(14, 26, 48, .26), rgba(4, 9, 18, .56));
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    backdrop-filter: blur(16px) saturate(135%);
+}
+
+body.rm-redesign .game-modal-head {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, .46);
+}
+
+body.rm-redesign .game-modal-head .game-modal-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, .55);
+    border: 1px solid rgba(255, 255, 255, .7);
+    box-shadow: 0 8px 20px rgba(12, 28, 54, .08), inset 0 1px 0 rgba(255, 255, 255, .9);
+    font-size: 23px;
+}
+
+body.rm-redesign .game-modal-head h2 {
+    font-size: 20px;
+    letter-spacing: -.01em;
+}
+
+body.rm-redesign .game-modal-close {
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    background: rgba(255, 255, 255, .52);
+    border: 1px solid rgba(255, 255, 255, .72);
+    box-shadow: 0 6px 16px rgba(12, 28, 54, .08), inset 0 1px 0 rgba(255, 255, 255, .9);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}
+
+body.rm-redesign .game-modal-close:hover {
+    background: rgba(255, 255, 255, .8);
+}
+
+body.rm-redesign .game-modal-body {
+    padding: 18px 24px 24px;
+}
+
+body.rm-redesign .game-modal-body .sidebar-section {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+body.rm-redesign .win {
+    background: radial-gradient(120% 100% at 50% 0%, rgba(12, 24, 44, .28), rgba(4, 9, 18, .58));
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    backdrop-filter: blur(14px) saturate(130%);
+}
+
+body.rm-redesign .win-card {
+    border: 2px solid var(--win-accent);
+    border-radius: 30px;
+}
+
+body.rm-redesign .auto-modal .icon,
+body.rm-redesign .teach-complete-modal .icon {
+    filter: drop-shadow(0 12px 22px rgba(12, 28, 54, .16));
+}
+
+body.rm-redesign .shop-preview-layer {
+    background: radial-gradient(120% 100% at 50% 0%, rgba(14, 26, 48, .24), rgba(4, 9, 18, .62));
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    backdrop-filter: blur(16px) saturate(135%);
+}
+
+body.rm-redesign .achievement-popup {
+    -webkit-backdrop-filter: blur(32px) saturate(190%);
+    backdrop-filter: blur(32px) saturate(190%);
+}
+
+body.rm-redesign .rm-drawer-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid rgba(15, 23, 42, .08);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .86);
+    color: var(--rm-ink);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(12, 28, 54, .10), inset 0 1px 0 #ffffff;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    transition: background .2s ease, transform .2s var(--rm-spring), color .2s ease;
+}
+
+body.rm-redesign .rm-drawer-close:hover {
+    background: rgba(255, 255, 255, .86);
+    color: var(--rm-ink);
+    transform: scale(1.05);
+}
+
+/* 侧栏、设置、记录等抽屉本体 */
+body.rm-redesign .info-sidebar,
+body.rm-redesign .rule-sidebar,
+body.rm-redesign .achievement-sidebar,
+body.rm-redesign .create-sidebar,
+body.rm-redesign .setting-sidebar {
+    background: linear-gradient(160deg, rgba(250, 252, 255, .985) 0%, rgba(240, 247, 255, .965) 100%);
+    border-color: rgba(255, 255, 255, .86);
+    -webkit-backdrop-filter: blur(20px) saturate(130%);
+    backdrop-filter: blur(20px) saturate(130%);
+    box-shadow: 0 28px 80px rgba(4, 12, 28, .30), 0 0 0 1px rgba(15, 23, 42, .08), inset 0 1px 0 #ffffff;
+}
+
+body.rm-redesign .info-sidebar .sidebar-section,
+body.rm-redesign .achievement-sidebar .sidebar-section,
+body.rm-redesign .create-sidebar .sidebar-section,
+body.rm-redesign .setting-sidebar .sidebar-section {
+    background: rgba(255, 255, 255, .86);
+    border: 1px solid rgba(15, 23, 42, .06);
+    box-shadow: 0 4px 14px rgba(8, 20, 40, .05), inset 0 1px 0 #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+body.rm-redesign .achievement-stats {
+    background: linear-gradient(135deg, rgba(254, 243, 199, .94) 0%, rgba(253, 230, 138, .74) 100%);
+    border-color: rgba(245, 158, 11, .28);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 8px 22px rgba(245, 158, 11, .12), inset 0 1px 0 #ffffff;
+}
+
+body.rm-redesign .rm-acc .rm-acc-head,
+body.rm-redesign .personalize-group,
+body.rm-redesign .record-panel {
+    background: rgba(255, 255, 255, .74);
+    border-color: rgba(15, 23, 42, .06);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+body.rm-redesign .bg-choice,
+body.rm-redesign .pal-choice,
+body.rm-redesign .emoji-choice {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, .08);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+body.rm-redesign .bg-choice.active,
+body.rm-redesign .pal-choice.active,
+body.rm-redesign .emoji-choice.active {
+    background: #ffffff;
+}
+
+body.rm-redesign .create-size-control,
+body.rm-redesign .puzzle-input-group,
+body.rm-redesign .code-output {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, .09);
+}
+
+body.rm-redesign .bili-player {
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(170%);
+}
+
+body.rm-redesign .bili-stage.is-open .bili-player {
+    background: rgba(255, 255, 255, .95);
+    border: 1px solid rgba(15, 23, 42, .08);
+    border-radius: 24px;
+    box-shadow: 0 28px 70px rgba(4, 12, 28, .28), inset 0 1px 0 rgba(255, 255, 255, .85);
+}
+
+/* 页面滚动条也轻一点 */
+body.rm-redesign ::-webkit-scrollbar-thumb {
+    background: rgba(40, 60, 90, .2);
+}
+
+/* ---------- 3. 桌面端：左侧 Dock 与主内容让位 ---------- */
+
+.rm-dock {
+    display: none;
+}
+
+.rm-inline-newgame {
+    display: none;
+}
+
+body.rm-redesign.teach-mode .rm-inline-newgame {
+    display: none !important;
+}
+
+body.rm-redesign .rm-dock-item:disabled {
+    opacity: .38;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+body.rm-redesign .rm-dock-item:disabled .rm-dock-ico {
+    filter: grayscale(.4);
+}
+
+.rm-dock-expand {
+    display: none;
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    z-index: 91;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .20);
+    border-radius: 14px;
+    background: linear-gradient(165deg, rgba(10, 18, 34, .94), rgba(9, 16, 30, .86));
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 12px 30px rgba(3, 8, 20, .32), inset 0 1px 0 rgba(255, 255, 255, .18);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+    transition: background .2s ease, transform .2s var(--rm-spring);
+}
+
+.rm-dock-expand:hover {
+    background: linear-gradient(165deg, rgba(20, 32, 54, .96), rgba(14, 24, 44, .9));
+    transform: scale(1.04);
+}
+
+@media (min-width: 1001px) {
+    body.rm-redesign {
+        padding-top: calc(24px + env(safe-area-inset-top, 0px));
+        padding-right: 30px;
+        padding-bottom: 34px;
+        padding-left: calc(var(--rm-main-left) + env(safe-area-inset-left, 0px));
+        transition: padding-left .38s cubic-bezier(.22, .82, .18, 1), padding-right .38s cubic-bezier(.22, .82, .18, 1), background 2.8s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    /* 旧版左右入口与每日 / 商店按钮隐藏，主入口由 Dock 接管；
+       全屏与音乐播放器保留右上角悬浮按钮（音乐在音量设置中开启）。 */
+    body.rm-redesign .left-sidebar-container,
+    body.rm-redesign .right-sidebar-container,
+    body.rm-redesign #dailyBtn,
+    body.rm-redesign #shopBtn,
+    body.rm-redesign footer.sidebar-version {
+        display: none !important;
+    }
+
+    /* 左侧 Dock */
+    body.rm-redesign .rm-dock {
+        position: fixed;
+        top: var(--rm-dock-left);
+        bottom: var(--rm-dock-left);
+        left: var(--rm-dock-left);
+        z-index: 90;
+        display: flex;
+        flex-direction: column;
+        width: var(--rm-dock-w);
+        padding: 16px 12px 12px;
+        overflow: hidden;
+        color: rgba(255, 255, 255, .88);
+        background:
+            radial-gradient(120% 60% at 0% 0%, rgba(92, 147, 255, .22), transparent 58%),
+            radial-gradient(110% 55% at 100% 100%, rgba(255, 125, 190, .14), transparent 60%),
+            linear-gradient(165deg, rgba(10, 18, 34, .95) 0%, rgba(9, 16, 30, .88) 100%);
+        border: 1px solid rgba(255, 255, 255, .18);
+        border-radius: 30px;
+        box-shadow: 0 28px 80px rgba(3, 8, 20, .38), inset 0 1px 0 rgba(255, 255, 255, .15), 0 0 0 1px rgba(0, 0, 0, .16);
+        -webkit-backdrop-filter: blur(24px) saturate(140%);
+        backdrop-filter: blur(24px) saturate(140%);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateX(-14px);
+        transition: opacity .45s ease, transform .55s cubic-bezier(.22, .82, .18, 1), visibility .45s;
+    }
+
+    body.rm-redesign .rm-dock::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background: linear-gradient(145deg, rgba(255, 255, 255, .16), transparent 26%, transparent 70%, rgba(255, 255, 255, .04));
+        mix-blend-mode: screen;
+    }
+
+    body.rm-redesign .rm-dock > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    body.rm-redesign.playing .rm-dock {
+        opacity: 1;
+        visibility: visible;
+        transform: translateX(0);
+    }
+
+    body.rm-redesign.rm-dock-collapsed {
+        padding-left: calc(30px + env(safe-area-inset-left, 0px));
+    }
+
+    body.rm-redesign.rm-dock-collapsed .rm-dock {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateX(calc(-100% - 32px));
+    }
+
+    body.rm-redesign.playing.rm-dock-collapsed .rm-dock-expand {
+        display: flex;
+    }
+
+    .rm-dock-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 2px 6px 10px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .rm-dock-logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 14px;
+        background: linear-gradient(145deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, .07));
+        border: 1px solid rgba(255, 255, 255, .25);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 10px 24px rgba(0, 0, 0, .22);
+        font-size: 20px;
+    }
+
+    .rm-dock-brand-copy {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 2px;
+    }
+
+    .rm-dock-brand-copy strong {
+        color: #ffffff;
+        font-size: 15.5px;
+        font-weight: 800;
+        letter-spacing: .04em;
+        line-height: 1.2;
+    }
+
+    .rm-dock-brand-copy span {
+        color: rgba(255, 255, 255, .52);
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: .16em;
+        white-space: nowrap;
+    }
+
+    .rm-dock-chips {
+        display: flex;
+        gap: 6px;
+        margin: 0 2px 10px;
+    }
+
+    .rm-dock-collapse {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, .20);
+        border-radius: 9px;
+        background: rgba(255, 255, 255, .10);
+        color: rgba(255, 255, 255, .90);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+        transition: background .2s ease, color .2s ease, transform .2s var(--rm-spring);
+    }
+
+    .rm-dock-collapse:hover {
+        background: rgba(255, 255, 255, .20);
+        color: #ffffff;
+    }
+
+    .rm-dock-chip {
+        flex: 1 1 0;
+        padding: 5px 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .12);
+        border: 1px solid rgba(255, 255, 255, .16);
+        color: rgba(255, 255, 255, .88);
+        font-size: 10.5px;
+        font-weight: 600;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .rm-dock-chip b {
+        color: #ffffff;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .rm-dock-nav {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        gap: 6px;
+        min-height: 0;
+        padding: 0 2px 4px;
+        overflow-y: auto;
+        scrollbar-width: none;
+    }
+
+    .rm-dock-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .rm-dock-group {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    .rm-dock-group-label {
+        padding: 1px 9px;
+        color: rgba(255, 255, 255, .58);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: .14em;
+    }
+
+    body.rm-redesign .rm-dock-item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        padding: 4px 9px;
+        border: 1px solid transparent;
+        border-radius: 13px;
+        background: transparent;
+        color: rgba(255, 255, 255, .88);
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: .01em;
+        text-align: left;
+        cursor: pointer;
+        transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s var(--rm-spring), opacity .2s ease;
+    }
+
+    body.rm-redesign .rm-dock-item:hover {
+        color: #ffffff;
+        background: rgba(255, 255, 255, .10);
+        border-color: rgba(255, 255, 255, .14);
+        transform: translateX(2px);
+    }
+
+    body.rm-redesign .rm-dock-item:active {
+        transform: translateX(2px) scale(.985);
+    }
+
+    body.rm-redesign .rm-dock-item.active {
+        color: #ffffff;
+        background: linear-gradient(135deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, .10));
+        border-color: rgba(255, 255, 255, .28);
+        box-shadow: 0 12px 26px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .28);
+    }
+
+    body.rm-redesign .rm-dock-item.active::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 3px;
+        height: 18px;
+        border-radius: 99px;
+        background: linear-gradient(180deg, #7dd3fc, #c4b5fd);
+        transform: translateY(-50%);
+        box-shadow: 0 0 14px rgba(125, 211, 252, .8);
+    }
+
+    body.rm-redesign .rm-dock-item:focus-visible {
+        outline: 2px solid rgba(125, 211, 252, .7);
+        outline-offset: 1px;
+    }
+
+    .rm-dock-ico {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, .10);
+        border: 1px solid rgba(255, 255, 255, .10);
+        font-size: 13px;
+        line-height: 1;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+        transition: background .2s ease, border-color .2s ease, transform .2s var(--rm-spring);
+    }
+
+    body.rm-redesign .rm-dock-item:hover .rm-dock-ico {
+        background: rgba(255, 255, 255, .18);
+        transform: scale(1.06);
+    }
+
+    body.rm-redesign .rm-dock-item.active .rm-dock-ico {
+        background: rgba(255, 255, 255, .22);
+        border-color: rgba(255, 255, 255, .26);
+    }
+
+    .rm-dock-label {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .rm-dock-badge {
+        flex: none;
+        min-width: 20px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(255, 211, 110, .16);
+        border: 1px solid rgba(255, 211, 110, .24);
+        color: #ffe7a8;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.5;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .rm-dock-foot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        gap: 8px;
+        margin-top: 4px;
+        padding: 10px 4px 0;
+        border-top: 1px solid rgba(255, 255, 255, .08);
+        color: rgba(255, 255, 255, .52);
+        font-size: 10px;
+        letter-spacing: .08em;
+    }
+
+    .rm-dock-version {
+        color: rgba(255, 255, 255, .78);
+        font-weight: 700;
+    }
+
+    .rm-dock-foot-dot {
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, .28);
+    }
+
+    /* 游戏区上方不再保留标题横幅；游戏名由左侧 Dock 品牌区承担 */
+    body.rm-redesign .hero {
+        display: none !important;
+    }
+
+    /* 主内容顶部按钮条全部由 Dock 接管；新游戏按钮放进状态行 */
+    body.rm-redesign .hud .panel {
+        display: none !important;
+    }
+
+    body.rm-redesign .rm-inline-newgame {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        height: 30px;
+        margin: 0;
+        padding: 0 14px;
+        border: 1px solid rgba(255, 255, 255, .36);
+        border-radius: 99px;
+        background: linear-gradient(180deg, #ff6b63 0%, #e5484d 100%);
+        color: #ffffff;
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(229, 72, 77, .28), inset 0 1px 0 rgba(255, 255, 255, .28);
+        transition: filter .2s ease, transform .2s var(--rm-spring);
+    }
+
+    body.rm-redesign .rm-inline-newgame:hover {
+        filter: brightness(1.06);
+    }
+
+    body.rm-redesign .rm-inline-newgame:active {
+        transform: scale(.96);
+    }
+
+    /* 侧栏抽屉统一从右侧浮出，不再贴边 */
+    body.rm-redesign .info-sidebar,
+    body.rm-redesign .rule-sidebar,
+    body.rm-redesign .achievement-sidebar,
+    body.rm-redesign .create-sidebar,
+    body.rm-redesign .setting-sidebar {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        bottom: 16px;
+        left: auto;
+        width: min(440px, calc(100vw - var(--rm-dock-w) - 82px));
+        height: auto;
+        max-height: none;
+        padding: 22px 20px 26px;
+        border: 1px solid rgba(255, 255, 255, .58);
+        border-radius: 30px;
+        transform: translateX(calc(100% + 40px));
+        transition: transform .55s cubic-bezier(.22, .82, .18, 1), opacity .3s ease;
+        box-shadow: 0 28px 80px rgba(4, 12, 28, .30), inset 0 1px 0 rgba(255, 255, 255, .82);
+        --sidebar-pad-left: 20px;
+    }
+
+    body.rm-redesign .info-sidebar.open,
+    body.rm-redesign .rule-sidebar.open,
+    body.rm-redesign .achievement-sidebar.open,
+    body.rm-redesign .create-sidebar.open,
+    body.rm-redesign .setting-sidebar.open {
+        transform: translateX(0);
+    }
+
+    body.rm-redesign:has(.info-sidebar.open, .achievement-sidebar.open, .rule-sidebar.open, .create-sidebar.open, .setting-sidebar.open)::after {
+        background: rgba(6, 12, 24, .30);
+        -webkit-backdrop-filter: blur(6px) saturate(120%);
+        backdrop-filter: blur(6px) saturate(120%);
+    }
+
+}
+
+/* ---------- 4. 减少动态效果 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    body.rm-redesign .rm-dock,
+    body.rm-redesign .rm-dock-item,
+    body.rm-redesign .info-sidebar,
+    body.rm-redesign .achievement-sidebar,
+    body.rm-redesign .create-sidebar,
+    body.rm-redesign .setting-sidebar {
+        transition: none !important;
+    }
+}
+
+/* ---------- 5. 左侧功能栏：背景色毛玻璃 ---------- */
+/* 颜色来自当前页面背景写入的 --rm-bg-tint-a/b/c（见 19-personalize.js），
+   不再使用棋盘三态色系。浅色背景用浅色透玻璃 + 深字；深色背景用深色透玻璃 + 白字。
+   不支持 color-mix 的浏览器保留前面的深色玻璃回退。 */
+@supports (background: color-mix(in srgb, #ffffff 50%, #000000)) {
+    @media (min-width: 1001px) {
+        body.rm-redesign .rm-dock {
+            color: #14212b;
+            background:
+                radial-gradient(120% 65% at 0% 0%, color-mix(in srgb, var(--rm-bg-tint-a, #c2e286) 24%, transparent), transparent 64%),
+                radial-gradient(110% 60% at 100% 100%, color-mix(in srgb, var(--rm-bg-tint-c, #e8f4f8) 18%, transparent), transparent 62%),
+                linear-gradient(165deg,
+                    color-mix(in srgb, var(--rm-bg-tint-a, #c2e286) 32%, rgba(255, 255, 255, .20)),
+                    color-mix(in srgb, var(--rm-bg-tint-b, #b1e4b3) 22%, rgba(255, 255, 255, .12)));
+            border-color: rgba(255, 255, 255, .78);
+            box-shadow: 0 24px 64px rgba(20, 42, 68, .22), inset 0 1px 0 rgba(255, 255, 255, .90), 0 0 0 1px rgba(15, 23, 42, .05);
+            -webkit-backdrop-filter: blur(38px) saturate(170%);
+            backdrop-filter: blur(38px) saturate(170%);
+        }
+
+        body.rm-redesign .rm-dock::before {
+            background: linear-gradient(145deg, rgba(255, 255, 255, .35), transparent 30%, transparent 70%, rgba(255, 255, 255, .14));
+            mix-blend-mode: normal;
+            opacity: .55;
+        }
+
+        body.rm-redesign .rm-dock-brand {
+            border-bottom-color: rgba(20, 36, 52, .10);
+        }
+
+        body.rm-redesign .rm-dock-brand-copy strong {
+            color: #10202b;
+        }
+
+        body.rm-redesign .rm-dock-brand-copy span {
+            color: rgba(20, 36, 52, .68);
+        }
+
+        body.rm-redesign .rm-dock-logo {
+            background: linear-gradient(145deg, rgba(255, 255, 255, .66), rgba(255, 255, 255, .30));
+            border-color: rgba(255, 255, 255, .82);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .92), 0 8px 18px rgba(20, 42, 68, .12);
+        }
+
+        body.rm-redesign .rm-dock-chip {
+            background: rgba(255, 255, 255, .38);
+            border-color: rgba(255, 255, 255, .66);
+            color: rgba(20, 36, 52, .90);
+        }
+
+        body.rm-redesign .rm-dock-chip b {
+            color: #10202b;
+        }
+
+        body.rm-redesign .rm-dock-group-label {
+            color: rgba(20, 36, 52, .74);
+        }
+
+        body.rm-redesign .rm-dock-item {
+            color: rgba(12, 26, 42, .92);
+        }
+
+        body.rm-redesign .rm-dock-item:hover {
+            color: #0b1824;
+            background: rgba(255, 255, 255, .34);
+            border-color: rgba(255, 255, 255, .62);
+        }
+
+        body.rm-redesign .rm-dock-item.active {
+            color: #0b1824;
+            background: linear-gradient(135deg, rgba(255, 255, 255, .70), rgba(255, 255, 255, .36));
+            border-color: rgba(255, 255, 255, .90);
+            box-shadow: 0 10px 24px rgba(20, 42, 68, .14), inset 0 1px 0 #ffffff;
+        }
+
+        body.rm-redesign .rm-dock-item.active::before {
+            background: linear-gradient(180deg,
+                color-mix(in srgb, var(--rm-bg-tint-a, #c2e286) 68%, #17324d),
+                color-mix(in srgb, var(--rm-bg-tint-b, #b1e4b3) 44%, #17324d));
+            box-shadow: 0 0 10px color-mix(in srgb, var(--rm-bg-tint-a, #c2e286) 50%, transparent);
+        }
+
+        body.rm-redesign .rm-dock-ico {
+            background: rgba(255, 255, 255, .30);
+            border-color: rgba(255, 255, 255, .48);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65);
+        }
+
+        body.rm-redesign .rm-dock-item:hover .rm-dock-ico,
+        body.rm-redesign .rm-dock-item.active .rm-dock-ico {
+            background: rgba(255, 255, 255, .58);
+            border-color: rgba(255, 255, 255, .74);
+        }
+
+        body.rm-redesign .rm-dock-badge {
+            background: rgba(255, 255, 255, .52);
+            border-color: rgba(255, 255, 255, .74);
+            color: #24384c;
+        }
+
+        body.rm-redesign .rm-dock-collapse {
+            background: rgba(255, 255, 255, .36);
+            border-color: rgba(255, 255, 255, .68);
+            color: #12283c;
+        }
+
+        body.rm-redesign .rm-dock-collapse:hover {
+            background: rgba(255, 255, 255, .72);
+            color: #0b1824;
+        }
+
+        body.rm-redesign .rm-dock-item:focus-visible,
+        body.rm-redesign .rm-dock-collapse:focus-visible {
+            outline: 2px solid color-mix(in srgb, var(--rm-bg-tint-a, #c2e286) 55%, #17324d);
+            outline-offset: 1px;
+        }
+
+        body.rm-redesign .rm-dock-foot {
+            border-top-color: rgba(20, 36, 52, .12);
+            color: rgba(20, 36, 52, .70);
+        }
+
+        body.rm-redesign .rm-dock-version {
+            color: rgba(20, 36, 52, .86);
+        }
+
+        body.rm-redesign .rm-dock-foot-dot {
+            background: rgba(20, 36, 52, .30);
+        }
+
+        /* 深色背景：用背景色做深色透玻璃 + 白字 */
+        body.rm-redesign.bg-tone-dark .rm-dock {
+            color: #f8fafc;
+            background:
+                radial-gradient(120% 65% at 0% 0%, color-mix(in srgb, var(--rm-bg-tint-a, #1e3a8a) 34%, transparent), transparent 64%),
+                radial-gradient(110% 60% at 100% 100%, color-mix(in srgb, var(--rm-bg-tint-c, #071426) 26%, transparent), transparent 62%),
+                linear-gradient(165deg,
+                    color-mix(in srgb, var(--rm-bg-tint-a, #1e3a8a) 24%, rgba(8, 16, 30, .44)),
+                    color-mix(in srgb, var(--rm-bg-tint-b, #0b1f3a) 16%, rgba(8, 16, 30, .34)));
+            border-color: rgba(255, 255, 255, .18);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, .36), inset 0 1px 0 rgba(255, 255, 255, .16), 0 0 0 1px rgba(0, 0, 0, .16);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock::before {
+            background: linear-gradient(145deg, rgba(255, 255, 255, .18), transparent 30%, transparent 70%, rgba(255, 255, 255, .06));
+            opacity: .5;
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-brand {
+            border-bottom-color: rgba(255, 255, 255, .10);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-brand-copy strong {
+            color: #ffffff;
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-brand-copy span {
+            color: rgba(255, 255, 255, .58);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-logo {
+            background: linear-gradient(145deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05));
+            border-color: rgba(255, 255, 255, .20);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), 0 8px 18px rgba(0, 0, 0, .22);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-chip {
+            background: rgba(255, 255, 255, .10);
+            border-color: rgba(255, 255, 255, .16);
+            color: rgba(255, 255, 255, .88);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-chip b {
+            color: #ffffff;
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-group-label {
+            color: rgba(255, 255, 255, .64);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-item {
+            color: rgba(255, 255, 255, .88);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-item:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, .12);
+            border-color: rgba(255, 255, 255, .18);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-item.active {
+            color: #ffffff;
+            background: linear-gradient(135deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .08));
+            border-color: rgba(255, 255, 255, .26);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .24);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-item.active::before {
+            background: linear-gradient(180deg,
+                color-mix(in srgb, var(--rm-bg-tint-a, #1e3a8a) 40%, #ffffff),
+                color-mix(in srgb, var(--rm-bg-tint-c, #071426) 40%, #ffffff));
+            box-shadow: 0 0 10px rgba(255, 255, 255, .22);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-ico {
+            background: rgba(255, 255, 255, .10);
+            border-color: rgba(255, 255, 255, .14);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-item:hover .rm-dock-ico,
+        body.rm-redesign.bg-tone-dark .rm-dock-item.active .rm-dock-ico {
+            background: rgba(255, 255, 255, .20);
+            border-color: rgba(255, 255, 255, .24);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-badge {
+            background: rgba(255, 255, 255, .12);
+            border-color: rgba(255, 255, 255, .18);
+            color: #ffffff;
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-collapse {
+            background: rgba(255, 255, 255, .10);
+            border-color: rgba(255, 255, 255, .18);
+            color: rgba(255, 255, 255, .90);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-collapse:hover {
+            background: rgba(255, 255, 255, .20);
+            color: #ffffff;
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-item:focus-visible,
+        body.rm-redesign.bg-tone-dark .rm-dock-collapse:focus-visible {
+            outline-color: rgba(125, 211, 252, .75);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-foot {
+            border-top-color: rgba(255, 255, 255, .10);
+            color: rgba(255, 255, 255, .58);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-version {
+            color: rgba(255, 255, 255, .82);
+        }
+
+        body.rm-redesign.bg-tone-dark .rm-dock-foot-dot {
+            background: rgba(255, 255, 255, .32);
+        }
+    }
+
+    body.rm-redesign .rm-dock-expand {
+        border-color: rgba(255, 255, 255, .78);
+        background: linear-gradient(145deg,
+            color-mix(in srgb, var(--rm-bg-tint-a, #c2e286) 22%, rgba(255, 255, 255, .42)),
+            color-mix(in srgb, var(--rm-bg-tint-b, #b1e4b3) 14%, rgba(255, 255, 255, .32)));
+        color: #12283c;
+        box-shadow: 0 14px 34px rgba(20, 42, 68, .20), inset 0 1px 0 rgba(255, 255, 255, .92), 0 0 0 1px rgba(15, 23, 42, .05);
+        -webkit-backdrop-filter: blur(32px) saturate(165%);
+        backdrop-filter: blur(32px) saturate(165%);
+    }
+
+    body.rm-redesign .rm-dock-expand:hover {
+        background: linear-gradient(145deg,
+            color-mix(in srgb, var(--rm-bg-tint-a, #c2e286) 20%, rgba(255, 255, 255, .62)),
+            color-mix(in srgb, var(--rm-bg-tint-b, #b1e4b3) 12%, rgba(255, 255, 255, .52)));
+    }
+
+    body.rm-redesign.bg-tone-dark .rm-dock-expand {
+        border-color: rgba(255, 255, 255, .20);
+        background: linear-gradient(145deg,
+            color-mix(in srgb, var(--rm-bg-tint-a, #1e3a8a) 26%, rgba(10, 18, 32, .46)),
+            color-mix(in srgb, var(--rm-bg-tint-b, #0b1f3a) 18%, rgba(10, 18, 32, .36)));
+        color: #f8fafc;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .16), 0 0 0 1px rgba(0, 0, 0, .16);
+    }
+
+    body.rm-redesign.bg-tone-dark .rm-dock-expand:hover {
+        background: linear-gradient(145deg,
+            color-mix(in srgb, var(--rm-bg-tint-a, #1e3a8a) 24%, rgba(20, 32, 52, .58)),
+            color-mix(in srgb, var(--rm-bg-tint-b, #0b1f3a) 16%, rgba(20, 32, 52, .46)));
+    }
+}
+
+/* ---------- 6. Dock 分项侧栏：每个入口只显示自己对应的分区 ---------- */
+.rm-section-hidden,
+.rm-sub-hidden {
+    display: none !important;
+}
+
+/* 侧栏入口变多后，Dock 导航可能需要滚动；保留细滚动条作为可滚动提示 */
+body.rm-redesign .rm-dock-nav {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(20, 36, 52, .30) transparent;
+}
+
+body.rm-redesign .rm-dock-nav::-webkit-scrollbar {
+    display: block;
+    width: 4px;
+}
+
+body.rm-redesign .rm-dock-nav::-webkit-scrollbar-thumb {
+    border-radius: 99px;
+    background: rgba(20, 36, 52, .26);
+}
+
+body.rm-redesign .rm-dock-nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+body.rm-redesign.bg-tone-dark .rm-dock-nav {
+    scrollbar-color: rgba(255, 255, 255, .28) transparent;
+}
+
+body.rm-redesign.bg-tone-dark .rm-dock-nav::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, .26);
+}

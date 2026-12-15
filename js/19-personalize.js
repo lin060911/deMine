@@ -7,9 +7,12 @@
  * 依赖：Store（01-storage，minePersonalize 键）、M（04-mines，普通雷定义）、
  *       renderSlot / renderMineInfo（06-render / 05-generator，仅用于即时刷新）、
  *       RMShaderBG（20-webgl-bg，WebGL 背景引擎）；
+ *       RMShop / RMShopCore（24-shop / 23-shop-core，仅运行时查询付费外观的
+ *       解锁状态与价格；本模块加载时商店尚未初始化，锁定角标由商店初始化后
+ *       调用 refreshLocks() 补齐）；
  *       DOM 中的 #bgChoiceGrid / #paletteChoiceGrid / #mineEmojiGrid / #bgThemeFollow。
  * 对外：window.RMPersonalize = { setBackground, setPalette, setMineEmoji,
- *       setThemeFollow, getState, reset }。
+ *       setThemeFollow, getState, reset, refreshLocks }。
  * 设计要点：
  *   1) 三项偏好合并存为一条 JSON（键名以 mine 开头，自动进入受管杂项），
  *      不改变存档 schema / format / dataVersion。
@@ -24,6 +27,10 @@
  *      试作的新色系与整版动效已移除，相关样式 / 兼容清理代码留待复用。
  *   4) 普通雷只改 M.normal.e（名称仍是「普通雷」），并同步已渲染的
  *      .normal-bomb 节点与地雷图鉴，避免换 emoji 后旧棋盘不更新。
+ *   4.1) 6 套 WebGL 背景未拥有时仍显示在选择卡中，但带锁定 / 价格角标；
+ *      未拥有的普通雷样式仅在设置栏灰显，不再显示右上角锁定标签（点击仍
+ *      交给 RMShop 走「未解锁，确定前往兑换？」→ 打开商店定位的流程）。
+ *      免费内容与已拥有项行为不变。
  *   5) 窄屏 / prefers-reduced-motion / 页面切后台时降低或暂停 Canvas 绘制。
  * ========================================================================== */
 
@@ -44,17 +51,17 @@
           desc: "来扫雷吗", thumb: "linear-gradient(160deg,#c2e286,#b1e4b3 55%,#e8f4f8)" },
         /* WebGL 着色器背景，见 js/20-webgl-bg.js */
         { id: "silk", name: "丝绸", en: "SILK", tone: "dark", type: "shader", shader: "silk", glyph: "〰",
-          desc: "丝绸质感，鼠标可搅动", thumb: "linear-gradient(135deg,#071014,#e9514e 38%,#e2a33b 72%,#f6e7c1)" },
+          desc: "柔滑流光 东方雅韵", thumb: "linear-gradient(135deg,#071014,#e9514e 38%,#e2a33b 72%,#f6e7c1)" },
         { id: "latent", name: "隐现", en: "LATENT", tone: "dark", type: "shader", shader: "latent", glyph: "▨",
-          desc: "隐现的像素光带", thumb: "linear-gradient(135deg,#070512,#4c1d95 35%,#0e7490 68%,#f472b6)" },
+          desc: "流光溢彩 梦幻交织", thumb: "linear-gradient(135deg,#070512,#4c1d95 35%,#0e7490 68%,#f472b6)" },
         { id: "auroraLake", name: "极光", en: "AURORA LAKE", tone: "dark", type: "shader", shader: "aurora", glyph: "✦",
-          desc: "极光&湖面倒影", thumb: "linear-gradient(180deg,#04121c,#0a5c4a 34%,#22c55e 52%,#0b3d3a 76%,#06181c)" },
+          desc: "夜幕的呼吸 静谧而神秘", thumb: "linear-gradient(180deg,#04121c,#0a5c4a 34%,#22c55e 52%,#0b3d3a 76%,#06181c)" },
         { id: "fog", name: "烟雾", en: "FOG VEIL", tone: "dark", type: "shader", shader: "fog", glyph: "☁",
-          desc: "浮尘微光", thumb: "linear-gradient(160deg,#0e0e1c,#3b3f88 48%,#b8c4ff 88%)" },
+          desc: "浮尘微光 斑斓升腾", thumb: "linear-gradient(160deg,#0e0e1c,#3b3f88 48%,#b8c4ff 88%)" },
         { id: "ripple", name: "波纹", en: "RIPPLE", tone: "dark", type: "shader", shader: "ripple", glyph: "≈",
-          desc: "泳池水光", thumb: "linear-gradient(160deg,#083344,#0e7490 40%,#67e8f9 72%,#fef3c7)" },
+          desc: "泳池水光 清澈灵动", thumb: "linear-gradient(160deg,#083344,#0e7490 40%,#67e8f9 72%,#fef3c7)" },
         { id: "moon", name: "月夜湖面", en: "MOONLIGHT", tone: "dark", type: "shader", shader: "moon", glyph: "🌙",
-          desc: "月光、水面涟漪", thumb: "linear-gradient(180deg,#050b1a 0%,#0b2a5a 42%,#4070e6 68%,#0a2240 100%)" },
+          desc: "月色如瀑 水面涟漪", thumb: "linear-gradient(180deg,#050b1a 0%,#0b2a5a 42%,#4070e6 68%,#0a2240 100%)" },
         { id: "solidCream", name: "奶油白", en: "CREAM", tone: "light", type: "css", flat: true,
           color: "#f7f3e8", effect: "dots", fx: "#d9d8b2", glyph: "☁️", desc: "奶油白，柔光波点", thumb: "#f7f3e8" },
         { id: "solidMist", name: "雾蓝", en: "MIST", tone: "light", type: "css", flat: true,
@@ -179,7 +186,7 @@
         { e: "🍀", name: "幸运" },
         { e: "🤣", name: "哈哈哈" },
         { e: "🥰", name: "我喜欢你" },
-        { e: "🫪", name: "我的老妈呀" },
+        { e: "🫪", name: "我的妈呀" },
         { e: "🦄", name: "独角" },
         { e: "🐼", name: "胖达" },
         { e: "🐡", name: "炸开" },
@@ -188,12 +195,12 @@
         { e: "⚓", name: "锚" },
         { e: "⛄", name: "融化" },
         { e: "✈️", name: "起飞" },
-        { e: "🍌", name: "一条大香蕉" },
+        { e: "🍌", name: "大香蕉" },
         { e: "🪦", name: "RIP" },
         { e: "🤬", name: "艹" },
         { e: "😇", name: "L1Nzy" },
         { e: "🏆", name: "BLG牛逼" },
-        { e: "🍾", name: "我们是冠军" }
+        { e: "😎", name: "脑王认证" }
     ];
 
     /* ---------- 2. 读取与校验 ---------- */
@@ -209,6 +216,32 @@
     function findEmoji(e) {
         for (var i = 0; i < MINE_EMOJIS.length; i++) if (MINE_EMOJIS[i].e === e) return MINE_EMOJIS[i];
         return null;
+    }
+
+    /* 付费外观的解锁状态：商店模块未就绪 / 未加载时按未锁定处理（加载后由
+     * refreshLocks 补齐角标，点击时商店已就绪，不会再放行未拥有的外观）。 */
+    function shopLockState(kind, id) {
+        try {
+            if (window.RMShop && typeof window.RMShop.isLocked === "function") {
+                var locked = !!window.RMShop.isLocked(kind, id);
+                var label = locked && typeof window.RMShop.lockLabel === "function"
+                    ? window.RMShop.lockLabel(kind, id) : "";
+                return { locked: locked, label: label };
+            }
+        } catch (e) {}
+        return { locked: false, label: "" };
+    }
+    function isShopLocked(kind, id) {
+        return shopLockState(kind, id).locked;
+    }
+    function requestShopUnlock(kind, id) {
+        try {
+            if (window.RMShop && typeof window.RMShop.requestUnlock === "function") {
+                window.RMShop.requestUnlock(kind, id, "settings");
+            }
+        } catch (e) {
+            if (window.RM && RM.warn) RM.warn("personalize:shop", e);
+        }
     }
 
     var state = { bg: DEFAULT_STATE.bg, palette: DEFAULT_STATE.palette, mineEmoji: DEFAULT_STATE.mineEmoji,
@@ -814,7 +847,7 @@
             activeSceneEl = null;
             stopEffect();
             if (window.RMShaderBG) RMShaderBG.stop();
-            document.body.classList.remove("custom-bg", "bg-tone-dark", "bg-tone-light", "bg-flat");
+            document.body.classList.remove("custom-bg", "bg-tone-dark", "bg-tone-light", "bg-flat", "bg-float-ui");
             if (bgStage) {
                 bgStage.style.display = "none";
                 bgStage.style.background = "";
@@ -828,6 +861,10 @@
         document.body.classList.add("custom-bg");
         document.body.classList.toggle("bg-tone-dark", def.tone === "dark");
         document.body.classList.toggle("bg-tone-light", def.tone === "light");
+        // WebGL 着色器背景与幽灵背景：让棋盘与地雷槽容器让出底色，直接透出场景，
+        // 周边小控件同步改用低不透明度暗玻璃底；其余 CSS / Canvas 背景不挂此类，
+        // 保持原有浅色玻璃托盘
+        document.body.classList.toggle("bg-float-ui", def.type === "shader" || def.id === "ghosts");
         // 淡色纯色背景：去掉暗角，并让场景层底色跟随主题，切换时不闪黑
         document.body.classList.toggle("bg-flat", !!def.flat);
         if (bgStage) bgStage.style.background = (def.flat && def.color) ? def.color : "";
@@ -1039,6 +1076,30 @@
         }
     }
 
+    /* 重绘付费外观卡的锁定状态：未拥有的 WebGL 背景带 .is-locked 与价格角标，
+     * 未拥有的普通雷只挂 .is-locked（图标灰显，不显示右上角标签）；已拥有 /
+     * 免费项隐藏角标；不改变选中状态。 */
+    function refreshLocks() {
+        if (!bgGrid) bgGrid = document.getElementById("bgChoiceGrid");
+        if (!emojiGrid) emojiGrid = document.getElementById("mineEmojiGrid");
+        [[bgGrid, "bg", "data-bg-id"], [emojiGrid, "emoji", "data-emoji"]].forEach(function(pair) {
+            var host = pair[0], kind = pair[1], attr = pair[2];
+            if (!host) return;
+            var items = host.querySelectorAll("[" + attr + "]");
+            for (var i = 0; i < items.length; i++) {
+                var btn = items[i];
+                var id = btn.getAttribute(attr);
+                var st = shopLockState(kind, id);
+                btn.classList.toggle("is-locked", st.locked);
+                var badge = btn.querySelector(".choice-lock");
+                if (badge) {
+                    badge.hidden = !st.locked;
+                    badge.textContent = st.locked ? st.label : "";
+                }
+            }
+        });
+    }
+
     function syncUI() {
         setPressed(bgGrid, "data-bg-id", state.bg);
         setPressed(paletteGrid, "data-palette-id", state.palette);
@@ -1053,6 +1114,7 @@
             themeFollowBtn.setAttribute("aria-checked", state.themeFollow ? "true" : "false");
             themeFollowBtn.title = state.themeFollow ? "背景颜色跟随地块三态色系" : "背景使用自带配色";
         }
+        refreshLocks();
     }
 
     function buildBgGrid() {
@@ -1070,6 +1132,10 @@
             var glyph = make("span", "bg-choice-glyph");
             glyph.textContent = def.glyph;
             thumb.appendChild(glyph);
+            /* 付费背景的价格 / 锁定角标：免费背景由 refreshLocks 保持隐藏 */
+            var lock = make("span", "choice-lock bg-choice-lock");
+            lock.hidden = true;
+            thumb.appendChild(lock);
             var name = make("span", "bg-choice-name");
             name.textContent = def.name;
             btn.appendChild(thumb);
@@ -1142,6 +1208,10 @@
         setBackground: function (id) {
             var def = findBg(id);
             if (!def) return false;
+            if (isShopLocked("bg", def.id)) {
+                requestShopUnlock("bg", def.id);
+                return false;
+            }
             activateBackground(def.id, false);
             syncUI();
             persist();
@@ -1163,8 +1233,13 @@
             return true;
         },
         setMineEmoji: function (emoji) {
-            if (!findEmoji(emoji)) return false;
-            applyMineEmoji(emoji, false);
+            var item = findEmoji(emoji);
+            if (!item) return false;
+            if (isShopLocked("emoji", item.e)) {
+                requestShopUnlock("emoji", item.e);
+                return false;
+            }
+            applyMineEmoji(item.e, false);
             syncUI();
             persist();
             return true;
@@ -1183,6 +1258,9 @@
             if (window.RMShaderBG) RMShaderBG.setPalette(themeColorsForBg());
             syncUI();
             persist();
+        },
+        refreshLocks: function () {
+            refreshLocks();
         }
     };
 

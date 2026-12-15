@@ -326,8 +326,95 @@
                     </div>
                     <div class="daily-task-list" id="dailyTaskList"></div>
                     <div class="daily-note">
-                        完成任意一项任务即可完成今日打卡 · 四个任务的棋盘由当天日期种子生成，所有玩家当天题目相同 · 每日 0 点刷新
+                        完成一项即可打卡 · 每项任务 +1🪙，全清额外 +1🪙<br>每天 0 点刷新<br>每日任务由种子生成
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：硬币商店面板
+         由每日挑战按钮下方的「N🪙」入口或设置栏 / 商店内的未解锁确认打开；
+         顶部展示当前硬币 / 共获得硬币 / 已花费与在售内容拥有数，下面列出
+         6 套 WebGL 稀有背景与 34 个普通雷样式。钱包数据与渲染都在 24-shop.js，
+         商品清单、价格与余额计算在 23-shop-core.js；💣 与 😎 脑王认证不在售。 -->
+    <div class="game-modal shop-modal" id="shopModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="shopModalTitle">
+        <div class="game-modal-card shop-card">
+            <div class="game-modal-head">
+                <span class="game-modal-icon">🪙</span>
+                <h2 id="shopModalTitle">硬币商店</h2>
+                <button class="game-modal-close" type="button" onclick="closeShopModal()" aria-label="关闭硬币商店" title="关闭">✕</button>
+            </div>
+            <div class="game-modal-body shop-body">
+                <div class="shop-stats" aria-label="硬币统计">
+                    <div class="shop-stat shop-stat-main">
+                        <span class="shop-stat-label">当前硬币</span>
+                        <span class="shop-stat-value"><strong id="shopBalance">0</strong><span class="shop-stat-unit">🪙</span></span>
+                    </div>
+                    <div class="shop-stat shop-stat-mini">
+                        <span class="shop-stat-label">累计获得</span>
+                        <span class="shop-stat-value"><strong id="shopEarned">0</strong><span class="shop-stat-unit">🪙</span></span>
+                    </div>
+                    <div class="shop-stat shop-stat-mini">
+                        <span class="shop-stat-label">累计花费</span>
+                        <span class="shop-stat-value"><strong id="shopSpent">0</strong><span class="shop-stat-unit">🪙</span></span>
+                    </div>
+                </div>
+                <div class="shop-owned" id="shopOwned">
+                    <span class="shop-owned-title">已拥有</span>
+                    <span class="shop-owned-item">稀有背景 <strong id="shopOwnedBg">0/6</strong></span>
+                    <span class="shop-owned-sep" aria-hidden="true">·</span>
+                    <span class="shop-owned-item">普通雷 emoji <strong id="shopOwnedEmoji">0/34</strong></span>
+                </div>
+                <div class="shop-hint">
+                    🪙获取方式：完成一个每日任务 +1🪙，当日全清额外 +1🪙
+                </div>
+                <div class="shop-section">
+                    <div class="shop-section-head">
+                        <span class="sidebar-title">🌈 稀有背景</span>
+                        <span class="shop-price-tag">10🪙 / 个</span>
+                    </div>
+                    <div class="shop-grid shop-bg-grid" id="shopBgGrid" role="group" aria-label="稀有背景"></div>
+                    <div class="shop-bg-hint">点左上角「预览」查看背景效果</div>
+                </div>
+                <div class="shop-section">
+                    <div class="shop-section-head">
+                        <span class="sidebar-title">💣 普通雷样式</span>
+                        <span class="shop-price-tag">2🪙 / 个</span>
+                    </div>
+                    <div class="shop-grid shop-emoji-grid" id="shopEmojiGrid" role="group" aria-label="普通雷样式"></div>
+                </div>
+                <div class="shop-note">
+                    首通脑王解锁「脑王认证😎」
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 区块：稀有背景预览窗口
+         由商店背景卡左上角「预览」按钮打开；#shopPreviewCanvas 使用 20-webgl-bg 的
+         startPreview() 播放独立 WebGL 预览，不打断当前页面背景；WebGL 不可用时
+         保留缩略渐变示意。内容 / 状态 / 兑换按钮由 24-shop.js 更新。 -->
+    <div class="shop-preview-layer" id="shopPreviewModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="shopPreviewTitle">
+        <div class="shop-preview-card">
+            <div class="shop-preview-head">
+                <div>
+                    <div class="shop-preview-eyebrow">稀有背景预览</div>
+                    <h2 id="shopPreviewTitle">丝绸</h2>
+                </div>
+                <button class="game-modal-close" id="shopPreviewClose" type="button" aria-label="关闭预览" title="关闭">✕</button>
+            </div>
+            <div class="shop-preview-stage" id="shopPreviewStage">
+                <canvas class="shop-preview-canvas" id="shopPreviewCanvas" aria-hidden="true"></canvas>
+                <span class="shop-preview-badge" id="shopPreviewBadge">预览示意</span>
+                <span class="shop-preview-glyph" id="shopPreviewGlyph" aria-hidden="true">〰</span>
+            </div>
+            <p class="shop-preview-desc" id="shopPreviewDesc">丝绸质感，鼠标可搅动</p>
+            <div class="shop-preview-foot">
+                <span class="shop-preview-state" id="shopPreviewState">🔒 未解锁 · 需要 10🪙</span>
+                <div class="shop-preview-actions">
+                    <button type="button" class="shop-preview-cta" id="shopPreviewCta">前往兑换（10🪙）</button>
+                    <button type="button" class="shop-preview-close" onclick="RMShop.closePreview()">关闭</button>
                 </div>
             </div>
         </div>
@@ -441,6 +528,14 @@
     <button id="dailyBtn" class="daily-btn daily-tier-0" type="button"
             onclick="openDailyModal()" title="每日挑战" aria-label="每日挑战">
         <span class="daily-btn-days" id="dailyBtnDays">0</span><span class="daily-btn-unit">天</span><span class="daily-btn-icon" aria-hidden="true">📆</span>
+    </button>
+
+    <!-- 硬币商店入口：桌面端固定每日挑战按钮下方，≤700px 由 24-shop.js 移入
+         底部可折叠按钮条 .right-sidebar-container（创造 / 设置旁）；按钮文案只
+         显示当前可花硬币「N🪙」，余额由 23-shop-core 现算 -->
+    <button id="shopBtn" class="shop-btn" type="button" onclick="openShopModal()"
+            title="硬币商店" aria-label="硬币商店，当前硬币 0 枚">
+        <span class="shop-btn-coins" id="shopBtnCoins">0</span><span class="shop-btn-icon" aria-hidden="true">🪙</span>
     </button>
 
     <!-- 区块：教学总进度条
@@ -961,11 +1056,11 @@
                 <div class="pers-acc-body" id="persBgBody">
                     <div class="bg-choice-grid" id="bgChoiceGrid" role="group" aria-label="页面背景效果"></div>
                     <div class="pers-toggle-row">
-                        <span class="pers-toggle-label">🎨 主题色变化</span>
+                        <span class="pers-toggle-label">🎨 主题色跟随</span>
                         <button class="pers-toggle" id="bgThemeFollow" type="button" role="switch"
                                 aria-checked="true" aria-label="背景颜色跟随主题色"></button>
                     </div>
-                    <div class="personalize-hint">开启后 WebGL 动态背景跟着上方「地块三态色系」换色；关闭则使用背景自带配色</div>
+                    <div class="personalize-hint">开启后 WebGL 动态背景跟随上方「地块三态色系」换色</div>
                 </div>
             </div>
             <div class="personalize-group pers-acc pers-acc-closed" id="persPalette">
@@ -1021,10 +1116,11 @@
                 <span class="rm-acc-arrow">▸</span>
             </button>
             <div class="rm-acc-body">
-                <div class="about-version">🔧 版本号 <strong id="aboutVersion">v1.7.0</strong></div>
+                <div class="about-version">🔧 版本号 <strong id="aboutVersion">v1.7.1</strong></div>
                 <div class="about-announce">
                     <div class="about-announce-title">📣 更新公告</div>
                     <ul class="about-announce-list">
+                        <li><b>V1.7.1</b>：每日挑战接入硬币奖励：每个任务 +1🪙，当日完成全部四个任务额外 +1🪙（每天最多 5🪙，重玩已完成任务不重复给分）；新增「硬币商店」（每日挑战按钮下方「N🪙」入口，PC 端按钮宽度与每日挑战对齐，手机端位于底部可折叠按钮条）：6 套 WebGL 稀有背景 10🪙、34 个普通雷样式 2🪙，背景卡支持预览窗口，设置栏 / 商店中点击未解锁项会确认是否兑换；钱包只存已花费与已拥有，余额由打卡记录现算；😎「脑王认证」改为首次通关脑王自动解锁；测试者工具下载的测试存档额外解锁全部商店兑换物品</li>
                         <li><b>V1.7.0</b>：新增「每日挑战」：标题下方（手机端主按钮条中间）的打卡按钮随连续天数由黑灰渐黄，达到 7 天变金冒小火星，达到 30 天呈红底火苗与火星；面板含 GitHub 风格打卡日历、当前 / 总 / 最高连续天数与 4 个每日固定任务（💣基本功 / 🗿高质量 / 🪚硬实力 / 🐻北冰洋），棋盘由当天日期种子生成、所有玩家当日题目相同，完成任意一个即打卡，当日完成任务越多日历绿色越深、已完成的任务按钮变为「再玩一次」；修复自定义背景下关卡计时器与放置数被背景层遮住的问题</li>
                         <li><b>V1.6.8</b>：删除浅海、汽水、黑客帝国背景（背景保留 12 项，含月夜湖面）；删除三态色系数字光晕，数字字体颜色改为按 4.5:1 对比度适配并限制饱和度，更清晰耐看；特殊效果选项（WebGL 背景）未选中时名称为黑灰色，选中时改为金色</li>
                         <li><b>V1.6.7</b>：5 组仿 WebGL 新色系全部删除，三态色系回到 10 组原版；浅海、汽水背景加回；tips 的 × 去掉动效，收起后改为方形「ℹ️」小按钮</li>
@@ -1036,7 +1132,7 @@
                      （全系列解锁 + 脑王门槛满足） -->
                 <div class="about-tester">
                     <div class="about-announce-title">🔬 测试者工具</div>
-                    <div class="about-test-hint">下载「全部系列解锁 + 所有预设难度可玩」测试存档</div>
+                    <div class="about-test-hint">下载「全部系列解锁 + 所有预设难度可玩 + 商店兑换物品全解锁」测试存档</div>
                     <button class="apply-input-btn about-test-btn" id="testSaveBtn" type="button"
                             onclick="RMSave.downloadTestSave()">⬇️ 下载测试存档</button>
                 </div>
@@ -1052,10 +1148,10 @@
 
     <!-- 区块：页脚
          署名与联系方式，纯静态文本，脚本不依赖 -->
-    <footer class="sidebar-version">ReverseMinesweeper v1.7.0<br>© 2026 L1Nzy<br>lin060911@qq.com</footer>
+    <footer class="sidebar-version">ReverseMinesweeper v1.7.1<br>© 2026 L1Nzy<br>lin060911@qq.com</footer>
 
     <!-- 区块：脚本加载区（顺序即依赖）
-         23 个外部脚本按 00 → 22 的书写顺序同步执行，共享同一个全局作用域：
+         25 个外部脚本按 00 → 22 → 23 → 24 的书写顺序同步执行，共享同一个全局作用域：
          前一个模块用 function 声明或全局变量暴露的能力，后一个模块直接使用，
          因此顺序即依赖，不能调换。各模块职责如下：
            00-core          RM 命名空间、常量、全局状态与错误兜底
@@ -1081,6 +1177,8 @@
            20-webgl-bg      WebGL 动态背景引擎（丝绸 / 隐现 / 极光 / 烟雾 / 波纹 / 月夜，供 19 调用）
            21-daily-core    每日挑战纯数据与纯计算（任务表 / 日期种子 / 主题 / 打卡统计 / 日历）
            22-daily         每日挑战界面与对局接入（按钮 / 面板 / 种子出题 / 打卡登记）
+           23-shop-core     硬币商店纯数据与纯计算（在售清单 / 钱包 / 余额 / 报价 / 购买）
+           24-shop          硬币商店界面、钱包读写、未解锁兑换与脑王认证解锁
 
          举例：06-render.js 在顶层就调用 Store.get 读取提示开关，如果它排在
          01-storage.js 前面，加载阶段就会因 Store 未定义而报错。 -->
@@ -1111,5 +1209,8 @@
     <!-- 每日挑战：21 为无依赖的纯计算（也被测试网页复用），22 负责界面与对局接入 -->
     <script src="js/21-daily-core.js"></script>
     <script src="js/22-daily.js"></script>
+    <!-- 硬币商店：23 为纯数据与纯计算（可被测试网页复用），24 负责钱包 / 弹窗 / 兑换 -->
+    <script src="js/23-shop-core.js"></script>
+    <script src="js/24-shop.js"></script>
 </body>
 </html>

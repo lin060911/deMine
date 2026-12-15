@@ -229,6 +229,10 @@ window.closeConfirmModal = closeConfirmModal;
  */
 function closeAllModals() {
     try {
+        // 硬币商店预览使用独立 WebGL 实例：先停预览，避免仅隐藏节点留下 rAF
+        if (window.RMShop && typeof RMShop.closePreview === "function") {
+            try { RMShop.closePreview(); } catch (e) {}
+        }
         // 通用遮罩（欢迎 / 教学完成 / 难度锁定 / 地狱脑王锁定等共用）
         var ov = document.getElementById("overlay");
         if (ov) ov.style.display = "none";
@@ -240,7 +244,7 @@ function closeAllModals() {
         var cm = document.getElementById("difficultyModal");
         if (cm) cm.style.display = "none";
         // 挑战弹窗 / 通关结果卡：显隐由内联 display 与 .visible 共同决定
-        [ "challengeModal", "dailyModal", "win" ].forEach(function(id) {
+        [ "challengeModal", "dailyModal", "shopModal", "shopPreviewModal", "win" ].forEach(function(id) {
             var el = document.getElementById(id);
             if (!el) return;
             el.style.display = "none";
@@ -2012,6 +2016,11 @@ function checkWin() {
             Store.set("brainCleared", "true");
         } catch (e) {}
         applyBrainEgg();
+        /* 首次通关脑王自动解锁 😎「脑王认证」：24-shop 已初始化时直接发奖，
+         * 旧存档 / 重复调用由 24-shop 的幂等补发与 unlockBrainReward 兜底 */
+        if (!wasBrainCleared && window.RMShop && typeof RMShop.unlockBrainReward === "function") {
+            try { RMShop.unlockBrainReward(); } catch (e) {}
+        }
         showWinResult(wasBrainCleared ? "brain-repeat" : "brain-first",
             summary || { time: RM.timer.ms(), count: 0 });
     } else {

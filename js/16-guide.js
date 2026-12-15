@@ -646,6 +646,9 @@
     function resolveCandidate() {
         // ⓪ 启动界面期间不出现引导：小手只指向游玩态的控件
         if (document.body && document.body.classList.contains("startup")) return null;
+        // ⓪.1 每日挑战 / 硬币商店这类全屏业务弹窗打开时不打扰（z-index 高于
+        //      弹窗，若继续显示会压住弹窗标题；关闭弹窗后由下一轮 tick 恢复）
+        if (modalOpen("dailyModal") || modalOpen("shopModal")) return null;
         // ① 首次访问：进入游玩后先把玩家引到主按钮「🧐教学」；
         //    引导结束时 persist 写入 welcome-start，此后保持隐藏
         if (window.RM_FIRST_VISIT && !hasSeen("welcome-start")) {

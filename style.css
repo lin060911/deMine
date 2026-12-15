@@ -10088,7 +10088,7 @@ body.tips-stack .board-tips-col {
     width: 220px;
     padding: 14px 16px;
     border: 1px solid rgba(229, 72, 77, .18);
-    border-radius: 20px;
+    border-radius: 10px;
     background: linear-gradient(180deg, #ffffff, #fff7f7);
     box-shadow:
         0 12px 30px rgba(18, 38, 58, .10),
@@ -13528,5 +13528,985 @@ body.playing:not(.startup) #timer {
     /* 粒子层只承载动效：减少动效时整体隐藏，保留按钮颜色与火光底色 */
     .daily-btn-fx {
         display: none !important;
+    }
+}
+
+/* ==========================================================================
+ * 78. WebGL / 幽灵背景：棋盘与地雷槽容器透明 / 周边小控件低不透明度适配
+ * --------------------------------------------------------------------------
+ * 职责：仅当 body.bg-float-ui（由 19-personalize.js#activateBackground 按
+ *       def.type === "shader" 或 def.id === "ghosts" 切换）时：
+ *       1) 去掉棋盘灰色外框底与地雷坞白色托盘底，让 WebGL / 幽灵场景直接
+ *          透出；.board-tray 在主界面为 display:contents，不产生可见底座；
+ *       2) 棋盘上方「已放置雷数 / 硬核准确数」胶囊与地雷槽内「清空放置」
+ *          按钮改为低不透明度暗玻璃底（约 22% 不透明）并改用浅色文字 / 描边，
+ *          退出练习 / 退出教学按钮同步同款处理。
+ * 约束：只覆盖背景 / 边框 / 阴影 / 文字色 / 模糊，不改布局尺寸与动画；
+ *       格子、地雷卡、操作 tips、顶栏按钮等其余元素不动；
+ *       其余 CSS / Canvas 背景与初始背景不受影响。
+ * ========================================================================== */
+body.bg-float-ui .board {
+    background: transparent;
+    box-shadow: none;
+}
+
+body.bg-float-ui .mine-slot-box {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* ---- 78.1 状态胶囊：已放置雷数（浅绿）/ 硬核准确数（浅蓝） ---- */
+body.bg-float-ui .hud-stats .placed-info {
+    background: rgba(8, 12, 20, .22);
+    box-shadow:
+        inset 0 0 0 1px rgba(150, 232, 193, .26),
+        inset 0 1px 0 rgba(255, 255, 255, .10);
+    color: #d7f2e4;
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+    backdrop-filter: blur(12px) saturate(130%);
+}
+
+body.bg-float-ui .hud-stats .placed-info #placed,
+body.bg-float-ui .hud-stats .placed-info #max {
+    color: #ffffff;
+}
+
+body.bg-float-ui .hud-stats .hc-info {
+    background: rgba(8, 12, 20, .22);
+    box-shadow:
+        inset 0 0 0 1px rgba(148, 196, 255, .28),
+        inset 0 1px 0 rgba(255, 255, 255, .10);
+    color: #d6e6ff;
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+    backdrop-filter: blur(12px) saturate(130%);
+}
+
+body.bg-float-ui .hud-stats .hc-info #hcAccNum {
+    color: #ffffff;
+}
+
+/* ---- 78.2 清空放置：低不透明度暗玻璃 + 暖金描边 / 文字 ---- */
+body.bg-float-ui .slot-clear-btn {
+    border-color: rgba(255, 213, 128, .32);
+    background: rgba(8, 12, 20, .22);
+    color: #ffe2a8;
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+    backdrop-filter: blur(12px) saturate(130%);
+}
+
+body.bg-float-ui .slot-clear-btn:hover:not(:disabled) {
+    border-color: rgba(255, 213, 128, .58);
+    background: rgba(8, 12, 20, .40);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+}
+
+body.bg-float-ui .slot-clear-count {
+    background: rgba(255, 213, 128, .16);
+    color: #ffe9bf;
+}
+
+body.bg-float-ui .slot-clear-btn:disabled .slot-clear-count {
+    background: rgba(255, 255, 255, .08);
+}
+
+/* ---- 78.3 退出练习 / 退出教学：低不透明度暗玻璃 + 浅红描边 / 文字 ---- */
+body.bg-float-ui #tutorialProgressBar .practice-exit-btn,
+body.bg-float-ui .teach-exit-btn {
+    border-color: rgba(255, 158, 152, .32);
+    background: rgba(8, 12, 20, .22);
+    color: #ffc7c2;
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+    backdrop-filter: blur(12px) saturate(130%);
+}
+
+body.bg-float-ui #tutorialProgressBar .practice-exit-btn:hover,
+body.bg-float-ui .teach-exit-btn:hover {
+    background: rgba(8, 12, 20, .40);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+}
+
+/* ==========================================================================
+ * 79. 硬币商店（V1.7.1）
+ * --------------------------------------------------------------------------
+ * 79.1 商店入口按钮（#shopBtn）：桌面端固定每日挑战按钮下方，显示「N🪙」；
+ *      ≤700px 由 24-shop.js 移入底部可折叠按钮条 .right-sidebar-container，
+ *      与创造 / 设置同排并随工具条一起收起 / 展开。
+ * 79.2 商店弹窗（#shopModal）：顶部当前硬币 / 共获得硬币 / 已花费，已拥有
+ *      n/m 统计，6 套稀有背景与 34 个普通雷样式卡片；使用中 / 已拥有 /
+ *      未解锁（带价格角标）三种状态。数据与渲染在 23/24-shop。
+ * 79.3 设置栏个性定制：付费且未拥有的背景 / 普通雷选择卡显示锁定角标，
+ *      点击后由 24-shop 提示「未解锁，确定前往兑换？」并打开商店定位。
+ * 79.4 每日任务卡上的「+1🪙」奖励小标签。
+ * 79.5 响应式与 reduced-motion。
+ * 约束：只新增 .shop-* / .choice-lock / .daily-task-reward 选择器并覆盖
+ *      #shopBtn 的定位；不修改 1~78 段其它既有规则。
+ * ========================================================================== */
+
+/* ---- 79.1 硬币商店入口按钮 ---- */
+
+button.shop-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: auto;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 999px;
+    background: linear-gradient(160deg, rgba(255, 248, 225, .95), rgba(255, 233, 166, .92));
+    color: #8a5a09;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    cursor: pointer;
+    isolation: isolate;
+    box-shadow:
+        0 4px 14px rgba(18, 38, 58, .14),
+        0 0 16px rgba(245, 183, 50, .16),
+        inset 0 1px 0 rgba(255, 255, 255, .65);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition:
+        transform .25s var(--rm-spring, ease),
+        box-shadow .25s ease,
+        background .25s ease;
+    will-change: transform;
+}
+
+button.shop-btn .shop-btn-coins {
+    position: relative;
+    z-index: 1;
+    font-size: 1.2em;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+button.shop-btn .shop-btn-icon {
+    position: relative;
+    z-index: 1;
+    font-size: 1.04em;
+    line-height: 1;
+}
+
+button.shop-btn:hover {
+    transform: translateY(-1px) scale(1.05);
+    box-shadow:
+        0 6px 18px rgba(18, 38, 58, .18),
+        0 0 20px rgba(245, 183, 50, .28),
+        inset 0 1px 0 rgba(255, 255, 255, .72);
+}
+
+button.shop-btn:active {
+    transform: scale(.96);
+}
+
+/* 桌面端：固定在每日按钮（top 56）下方 */
+#shopBtn {
+    position: fixed;
+    top: max(96px, calc(env(safe-area-inset-top, 0px) + 86px));
+    left: max(16px, env(safe-area-inset-left, 0px));
+    z-index: 990;
+}
+
+/* PC 端两个入口共用固定宽度，上下边缘与文字居中一致 */
+@media (min-width: 701px) {
+    #dailyBtn,
+    #shopBtn {
+        width: 86px;
+    }
+}
+
+/* 启动界面与未游玩状态不显示商店入口（与每日按钮一致） */
+body.startup #shopBtn,
+body:not(.playing) #shopBtn {
+    display: none !important;
+}
+
+/* ---- 79.2 硬币商店弹窗 ---- */
+
+.shop-card {
+    width: min(100%, 760px);
+}
+
+.shop-stats {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.shop-stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 12px 14px;
+    border: 1px solid rgba(22, 33, 43, .06);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #ffffff, #fbfdff);
+    box-shadow: 0 6px 18px rgba(18, 38, 58, .06);
+}
+
+.shop-stat-main {
+    flex: 1 1 190px;
+    background: linear-gradient(160deg, #fff8e6, #fffdf7);
+    border-color: rgba(234, 179, 8, .28);
+}
+
+.shop-stat-mini {
+    flex: 1 1 110px;
+}
+
+.shop-stat-label {
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.shop-stat-value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    color: #1f2937;
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.shop-stat-main .shop-stat-value {
+    color: #b45309;
+    font-size: 32px;
+}
+
+.shop-stat-unit {
+    color: #a16207;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.shop-owned {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border: 1px solid rgba(22, 33, 43, .06);
+    border-radius: 16px;
+    background: #f8fafc;
+    color: #526173;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.shop-owned-title {
+    color: #334155;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.shop-owned-item strong {
+    margin-left: 2px;
+    color: #b45309;
+    font-size: 14px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+.shop-owned-sep {
+    color: #b6c0cc;
+}
+
+.shop-hint {
+    margin-bottom: 14px;
+    color: #718096;
+    font-size: 11.5px;
+    line-height: 1.65;
+}
+
+.shop-section {
+    margin-bottom: 16px;
+}
+
+.shop-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.shop-section-head .sidebar-title {
+    margin-bottom: 0;
+}
+
+.shop-price-tag {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #fff7e6;
+    color: #a16207;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.shop-item {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0;
+    border: 1px solid rgba(22, 33, 43, .08);
+    border-radius: 12px;
+    background: #f7f9fc;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+        border-color .2s ease,
+        box-shadow .2s ease,
+        transform .16s ease;
+}
+
+.shop-item:hover {
+    border-color: rgba(47, 127, 235, .4);
+    transform: translateY(-1px);
+}
+
+.shop-item:active {
+    transform: scale(.97);
+}
+
+.shop-item.is-selected {
+    border-color: #2f9e7a;
+    box-shadow: 0 0 0 2px rgba(47, 158, 122, .2);
+}
+
+.shop-item.is-owned {
+    border-color: rgba(47, 127, 235, .22);
+}
+
+.shop-item.is-locked {
+    border-color: #eadfc5;
+    background: #fbfaf6;
+}
+
+.shop-item.is-locked .shop-bg-thumb {
+    filter: saturate(.45) brightness(.82);
+}
+
+.shop-item.is-locked .shop-emoji-glyph {
+    filter: grayscale(.6);
+    opacity: .52;
+}
+
+.shop-item.is-target {
+    border-color: #e0a41c;
+    box-shadow: 0 0 0 3px rgba(242, 182, 50, .3);
+    animation: shopTargetPulse 1.1s ease 2;
+}
+
+@keyframes shopTargetPulse {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(242, 182, 50, .22); }
+    50% { box-shadow: 0 0 0 6px rgba(242, 182, 50, .38); }
+}
+
+.shop-bg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.shop-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.shop-bg-item {
+    padding: 0;
+    cursor: default;
+}
+
+/* 背景卡内部的主按钮（选择 / 兑换）与左上角独立的 👁 预览按钮 */
+.shop-item-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    padding: 4px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.shop-preview-btn {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid rgba(255, 255, 255, .66);
+    border-radius: 999px;
+    background: rgba(8, 14, 24, .52);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 3px 9px rgba(0, 0, 0, .22);
+    transition: background .18s ease, transform .18s ease;
+}
+
+.shop-preview-btn:hover {
+    background: rgba(8, 14, 24, .78);
+    transform: scale(1.06);
+}
+
+.shop-preview-btn:active {
+    transform: scale(.94);
+}
+
+.shop-item-main:focus-visible,
+.shop-preview-btn:focus-visible {
+    outline: 2px solid rgba(47, 127, 235, .55);
+    outline-offset: 2px;
+}
+
+.shop-bg-hint {
+    margin: 8px 2px 0;
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.shop-bg-thumb {
+    position: relative;
+    display: block;
+    height: 52px;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+}
+
+.shop-bg-glyph {
+    position: absolute;
+    right: 5px;
+    bottom: 3px;
+    z-index: 1;
+    color: rgba(255, 255, 255, .94);
+    font-size: 15px;
+    line-height: 1;
+    text-shadow: 0 1px 5px rgba(0, 0, 0, .55);
+    pointer-events: none;
+}
+
+.shop-bg-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, .26));
+    pointer-events: none;
+}
+
+.shop-item-name {
+    overflow: hidden;
+    padding: 0 3px;
+    color: #334155;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shop-item-meta {
+    display: block;
+    margin: 0 3px 2px;
+    padding: 2px 0;
+    border-radius: 999px;
+    background: #eef4fb;
+    color: #3b6ea5;
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1.35;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.shop-item.is-selected .shop-item-meta {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.shop-item.is-locked .shop-item-meta {
+    background: #fff3d6;
+    color: #a16207;
+}
+
+.shop-item.is-locked.no-coins .shop-item-meta {
+    opacity: .68;
+}
+
+.shop-emoji-item {
+    align-items: center;
+    padding: 6px 3px 5px;
+}
+
+.shop-emoji-glyph {
+    font-size: 21px;
+    line-height: 1.15;
+}
+
+.shop-emoji-item .shop-item-name {
+    max-width: 100%;
+    padding: 0;
+    color: var(--rm-ink-3);
+    font-size: 8.5px;
+    font-weight: 600;
+}
+
+.shop-emoji-item .shop-item-meta {
+    width: 100%;
+    margin: 1px 0 0;
+    font-size: 8.5px;
+}
+
+.shop-note {
+    margin-top: 2px;
+    color: #718096;
+    font-size: 11.5px;
+    line-height: 1.7;
+}
+
+/* ---- 79.2.1 稀有背景预览窗口 ---- */
+
+.shop-preview-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 1210;
+    display: none;
+    overflow-y: auto;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    background: rgba(7, 14, 24, .62);
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+    backdrop-filter: blur(12px) saturate(130%);
+    animation: overlayFadeIn .3s ease both;
+}
+
+.shop-preview-card {
+    width: min(100%, 660px);
+    margin: 7vh auto;
+    padding: 18px 18px 16px;
+    border: 1px solid rgba(255, 255, 255, .85);
+    border-radius: 28px;
+    background: rgba(255, 255, 255, .95);
+    box-shadow: var(--rm-shadow-lg);
+    animation: gameModalCardIn .36s var(--rm-spring) both;
+}
+
+.shop-preview-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.shop-preview-eyebrow {
+    color: #a16207;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    line-height: 1.4;
+}
+
+.shop-preview-head h2 {
+    margin: 2px 0 0;
+    color: var(--rm-ink);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    line-height: 1.25;
+}
+
+.shop-preview-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 220px;
+    overflow: hidden;
+    border-radius: 18px;
+    background-position: center;
+    background-size: cover;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, .28),
+        0 12px 30px rgba(7, 14, 24, .22);
+    isolation: isolate;
+}
+
+.shop-preview-stage::before {
+    content: "";
+    position: absolute;
+    inset: -12%;
+    z-index: 0;
+    background:
+        radial-gradient(40% 55% at 30% 35%, rgba(255, 255, 255, .38), transparent 70%),
+        radial-gradient(45% 60% at 75% 65%, rgba(255, 255, 255, .22), transparent 72%);
+    filter: blur(10px);
+    opacity: .75;
+    animation: shopPreviewDrift 7s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+
+.shop-preview-stage.is-live::before {
+    display: none;
+}
+
+@keyframes shopPreviewDrift {
+    0% { transform: translate3d(-3%, -2%, 0) scale(1.04); }
+    100% { transform: translate3d(3%, 2%, 0) scale(1.1); }
+}
+
+.shop-preview-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: none;
+    width: 100%;
+    height: 100%;
+}
+
+.shop-preview-stage.is-live .shop-preview-canvas {
+    display: block;
+}
+
+.shop-preview-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(8, 14, 24, .55);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: .03em;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+}
+
+.shop-preview-glyph {
+    position: absolute;
+    right: 16px;
+    bottom: 10px;
+    z-index: 2;
+    color: rgba(255, 255, 255, .86);
+    font-size: 50px;
+    line-height: 1;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, .45);
+    pointer-events: none;
+    transition: opacity .2s ease;
+}
+
+.shop-preview-stage.is-live .shop-preview-glyph {
+    opacity: .4;
+}
+
+.shop-preview-desc {
+    margin: 12px 2px 0;
+    color: #526173;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.shop-preview-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.shop-preview-state {
+    color: #8a5a09;
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.5;
+}
+
+.shop-preview-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.shop-preview-cta,
+.shop-preview-close {
+    padding: 9px 16px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.shop-preview-cta {
+    border: none;
+    background: linear-gradient(180deg, #f7c948, #e0a91b);
+    color: #4a2f00;
+    box-shadow: 0 6px 14px rgba(213, 166, 39, .28);
+}
+
+.shop-preview-cta:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 9px 18px rgba(213, 166, 39, .34);
+}
+
+.shop-preview-cta:active:not(:disabled) {
+    transform: scale(.97);
+}
+
+.shop-preview-cta:disabled {
+    background: #e8edf3;
+    color: #7a8698;
+    box-shadow: none;
+    cursor: default;
+}
+
+.shop-preview-cta.is-locked {
+    background: linear-gradient(180deg, #ff8b6d, #e8553a);
+    color: #ffffff;
+    box-shadow: 0 6px 14px rgba(232, 85, 58, .26);
+}
+
+.shop-preview-close {
+    border: 1px solid #dbe4ef;
+    background: #ffffff;
+    color: #475569;
+}
+
+.shop-preview-close:hover {
+    background: #f8fafc;
+}
+
+@media (max-width: 700px) {
+    .shop-preview-layer {
+        padding: 12px 10px calc(18px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .shop-preview-card {
+        margin: 4vh auto;
+        padding: 14px;
+        border-radius: 24px;
+    }
+
+    .shop-preview-head h2 {
+        font-size: 19px;
+    }
+
+    .shop-preview-stage {
+        aspect-ratio: 4 / 3;
+        min-height: 190px;
+        border-radius: 14px;
+    }
+
+    .shop-preview-glyph {
+        font-size: 40px;
+    }
+
+    .shop-preview-foot {
+        align-items: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shop-preview-layer,
+    .shop-preview-card,
+    .shop-preview-stage::before {
+        animation: none !important;
+    }
+
+    .shop-preview-cta,
+    .shop-preview-close,
+    .shop-preview-glyph {
+        transition: none !important;
+    }
+}
+
+/* ---- 79.3 个性定制：未拥有的付费外观锁定角标 ---- */
+
+.choice-lock[hidden] {
+    display: none !important;
+}
+
+.bg-choice-lock {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(12, 23, 36, .56);
+    color: #ffffff;
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+    pointer-events: none;
+}
+
+.bg-choice.is-locked .bg-choice-name {
+    color: #8a7a5a;
+}
+
+.emoji-choice.is-locked .emoji-choice-glyph {
+    filter: grayscale(.65);
+    opacity: .5;
+}
+
+/* ---- 79.4 每日任务卡的硬币奖励标签 ---- */
+
+.daily-task-reward {
+    display: inline-block;
+    margin: 4px 0 0 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #fff7e6;
+    color: #a16207;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.45;
+    white-space: nowrap;
+}
+
+/* ---- 79.5 响应式与 reduced-motion ---- */
+
+@media (max-width: 700px) {
+    /* 手机端：商店入口移入底部可折叠按钮条，与创造 / 设置同排 */
+    .right-sidebar-container #shopBtn {
+        position: static;
+        top: auto;
+        left: auto;
+        z-index: auto;
+        display: inline-flex;
+        width: auto;
+        height: 36px;
+        padding: 0 11px;
+        border-width: 1px;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #f7c948, #e0a91b);
+        color: #4a2f00;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .01em;
+        line-height: 1.35;
+        text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
+        transform: none;
+        box-shadow:
+            0 6px 18px rgba(213, 166, 39, .3),
+            0 1px 0 rgba(255, 255, 255, .55) inset;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .right-sidebar-container #shopBtn:hover,
+    .right-sidebar-container #shopBtn:active {
+        transform: none;
+    }
+
+    .right-sidebar-container #shopBtn .shop-btn-coins {
+        font-size: 1.05em;
+    }
+
+    .shop-stats {
+        gap: 8px;
+    }
+
+    .shop-stat {
+        padding: 10px 12px;
+        border-radius: 16px;
+    }
+
+    .shop-stat-main {
+        flex-basis: 100%;
+    }
+
+    .shop-stat-main .shop-stat-value {
+        font-size: 28px;
+    }
+
+    .shop-stat-mini {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .shop-owned {
+        padding: 9px 12px;
+        border-radius: 14px;
+        font-size: 11.5px;
+    }
+
+    .shop-bg-grid {
+        gap: 6px;
+    }
+
+    .shop-bg-thumb {
+        height: 44px;
+    }
+
+    .shop-emoji-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button.shop-btn,
+    .shop-item {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .shop-item.is-target {
+        animation: none !important;
     }
 }

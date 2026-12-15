@@ -748,8 +748,10 @@
     }
 
     /**
-     * 测试者工具：生成并下载一份「全部系列解锁 + 所有预设难度可玩」的测试存档。
-     * 只构造导出文件、不写入当前存档；脑王门槛由 mineWins.hell = 10 满足。
+     * 测试者工具：生成并下载一份「全部系列解锁 + 所有预设难度可玩 + 商店兑换物品全解锁」
+     * 的测试存档。只构造导出文件、不写入当前存档；脑王门槛由 mineWins.hell = 10 满足。
+     * 商店解锁取自 23-shop-core 的在售清单（6 套 WebGL 背景 + 34 个普通雷样式；
+     * 😎 脑王认证不在售，仍须首次通关脑王）；不写入 spent，保留为 0。
      * @sideeffect 触发一次文件下载（或退化为文本框），并弹出提示
      */
     function downloadTestSave() {
@@ -762,6 +764,15 @@
                 symmetry: true,
                 tactical: true
             };
+            /* 商店兑换物品全解锁：使用 23-shop-core 的权威清单，避免在测试存档里
+             * 复制一份容易与商店目录漂移的 id 列表；下载调用发生在全部脚本加载之后 */
+            var shopCore = window.RMShopCore;
+            var allOwnedBg = [];
+            var allOwnedEmoji = [];
+            if (shopCore) {
+                allOwnedBg = shopCore.SHOP_BGS.map(function(item) { return item.id; });
+                allOwnedEmoji = shopCore.SHOP_EMOJIS.map(function(item) { return item.id; });
+            }
             var payload = Store.exportRawMapFile({
                 seriesState: allSeries,
                 seriesUnlocked: allSeries,
@@ -782,6 +793,10 @@
                 mineSoundSettings: { bgm: 50, sfx: 50 },
                 mineHardcoreMode: "false",
                 mineTetrisMode: "false",
+                mineShop: {
+                    spent: 0,
+                    owned: { bg: allOwnedBg, emoji: allOwnedEmoji }
+                },
                 // 抑制首访 / 每日欢迎与脑王解锁提示，便于连续测试
                 hasVisitedBefore: "true",
                 welcomeLastShown: (new Date).toDateString(),
@@ -789,7 +804,7 @@
             });
             var name = "反向扫雷-测试存档-" + dateStamp() + ".json";
             if (!downloadJsonFile(payload, name)) return;
-            RM.toast("已生成测试存档（全系列解锁 · 预设难度全开 · 脑王可用）", 4200);
+            RM.toast("已生成测试存档（全系列解锁 · 预设难度全开 · 脑王可用 · 兑换物品全解锁）", 4200);
         } catch (e) {
             RM.onError("boot:downloadTestSave", e);
             RM.toast("生成测试存档失败：" + errMsg(e), 4200);

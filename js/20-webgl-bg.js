@@ -4,7 +4,10 @@
  * 职责：用 WebGL 绘制「丝绸」「隐现」「极光」「烟雾」「波纹」「月夜」六套
  *       页面背景，供 19-personalize.js 的个性定制背景使用。
  * 依赖：无（只使用 DOM / WebGL / matchMedia）。必须排在 19-personalize.js 之前。
- * 对外：window.RMShaderBG = { start, stop, resize, setPalette, isSupported }。
+ * 对外：window.RMShaderBG = { start, stop, resize, setPalette, isSupported,
+ *       startPreview, stopPreview, resizePreview }。
+ *       startPreview 使用独立于主背景的活动实例与状态缓存（键为 preview:<kind>），
+ *       可在商店预览窗口里单独播放某个着色器而不打断当前页面背景。
  * 设计要点：
  *   1) 画布由调用方创建并传入，模块不持有页面布局；场景切换由 19 负责。
  *   2) 30fps 节流；页面隐藏时暂停绘制；prefers-reduced-motion 只画一帧。
@@ -1007,6 +1010,9 @@
     var states = {};
     var active = null;
     var rafId = 0;
+    /* 商店预览实例：与主背景互斥但互不干扰，独立 rAF / 状态缓存 */
+    var preview = null;
+    var previewRafId = 0;
     var currentTheme = null;
     var activity = 0;
     var pointerInput = { x: 0, y: 0, ux: 0, uy: 0, in: false };
@@ -1029,9 +1035,10 @@
         return sh;
     }
 
-    function createState(canvas, kind) {
+    function createState(canvas, kind, cacheKey) {
         if (!supported) return null;
-        if (states[kind] && states[kind].canvas === canvas) return states[kind];
+        var key = cacheKey || kind;
+        if (states[key] && states[key].canvas === canvas) return states[key];
         var gl = null;
         try {
             gl = canvas.getContext('webgl', {
@@ -1078,7 +1085,7 @@
             drops: null, leaves: null, dropsPacked: null, leavesPacked: null,
             nextDropAt: 0, dropIndex: 0, rippleReady: false
         };
-        states[kind] = st;
+        states[key] = st;
         return st;
     }
 
@@ -1468,6 +1475,75 @@
         }
     }
 
+    /* ---------- 3.1 商店预览实例（独立于主背景） ---------- */
+
+    /**
+     * 预览实例的逐帧循环：与 frame() 相同的绘制节奏（30fps 节流），但只读取
+     * preview 状态，不触碰主背景的 active / pointerInput / activity。
+     * 丝绸不响应指针搅动，隐现使用常量流速，波纹 / 月夜仍会定时落水。
+     * @param {number} now requestAnimationFrame 时间戳
+     */
+    function framePreview(now) {
+        if (!preview) { previewRafId = 0; return; }
+        previewRafId = requestAnimationFrame(framePreview);
+        if (document.hidden) return;
+        var st = preview;
+        if (!st.lastDraw) { st.lastDraw = now; return; }
+        var elapsed = (now - st.lastDraw) / 1000;
+        if (elapsed < 1 / 30 - 0.002) return;
+        st.lastDraw = now;
+        var dt = Math.min(0.1, elapsed);
+        st.clock += dt;
+        if (st.kind === 'latent') {
+            st.meshTime += dt * 0.32;
+            st.grainTime += dt * 0.14;
+        } else if (st.kind === 'ripple' || st.kind === 'moon') {
+            stepRipple(st, dt);
+        }
+        blendColors(st, dt);
+        drawState(st);
+    }
+
+    /**
+     * 在给定画布中启动一个独立的背景预览，不改变主背景 active。
+     * 同 kind 的预览复用 states['preview:' + kind]，不同 kind 各自持有上下文；
+     * 调用方需先显示画布并保证有非零布局尺寸。
+     * @param {HTMLCanvasElement} canvas 预览画布
+     * @param {string} kind 着色器名：silk / latent / aurora / fog / ripple / moon
+     * @param {?Array<string>} theme 三态主题色（可选，空则用背景自带配色）
+     * @returns {boolean} 是否成功启动
+     */
+    function startPreview(canvas, kind, theme) {
+        stopPreview();
+        if (!canvas || !FRAG_SOURCES[kind]) return false;
+        var st = createState(canvas, kind, 'preview:' + kind);
+        if (!st) return false;
+        preview = st;
+        st.targetColors = computeColors(kind, (theme && theme.length >= 3) ? theme.slice(0, 3) : null);
+        st.colorsNow = copyColors(st.targetColors);
+        resizeState(st);
+        if (kind === 'ripple' || kind === 'moon') initRippleState(st);
+        st.lastDraw = 0;
+        drawState(st);
+        if (!reduceMotion) previewRafId = requestAnimationFrame(framePreview);
+        return true;
+    }
+
+    /* 停止预览实例（不影响主背景 active 与主 rAF） */
+    function stopPreview() {
+        if (previewRafId) cancelAnimationFrame(previewRafId);
+        previewRafId = 0;
+        preview = null;
+    }
+
+    /* 预览画布尺寸变化时重适配并立刻重绘一帧 */
+    function resizePreview() {
+        if (!preview) return;
+        resizeState(preview);
+        drawState(preview);
+        if (!reduceMotion && !previewRafId) previewRafId = requestAnimationFrame(framePreview);
+    }
+
     /* ---------- 4. 指针输入（丝绸搅动 / 显隐活动强度） ---------- */
 
     window.addEventListener('pointermove', function (e) {
@@ -1502,6 +1578,9 @@
         stop: stop,
         resize: resize,
         setPalette: setPalette,
-        isSupported: function () { return supported; }
+        isSupported: function () { return supported; },
+        startPreview: startPreview,
+        stopPreview: stopPreview,
+        resizePreview: resizePreview
     };
 })();

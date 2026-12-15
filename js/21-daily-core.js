@@ -3,20 +3,24 @@
  *
  * 职责：提供每日挑战的数据与计算——四个固定任务的定义、本地日期键与
  *   种子派生、可复现的伪随机数发生器、按连续打卡天数生成按钮主题并给传入
- *   的按钮补齐小火星 / 火苗粒子、打卡统计（当前连续 / 总天数 / 最高连续）与
- *   GitHub 风格日历数据。
+ *   的按钮补齐小火星 / 火苗粒子、打卡统计（当前连续 / 总天数 / 最高连续）、
+ *   GitHub 风格日历数据，以及由打卡记录推导的硬币奖励计算。
  * 依赖：无（不依赖 Store 与任何游戏全局，只可选地操作调用方传入的按钮节点，
  *   可被主页面与测试网页共同加载）。
  * 对外：window.RMDailyCore（TASKS、taskById、dateKey、isValidDateKey、
  *   keyFromDayNumber、dayNumberFromKey、dayNumberFromDate、seedFor、makeRandom、
- *   themeForStreak、applyButtonTheme、computeStats、buildCalendar）。
+ *   themeForStreak、applyButtonTheme、computeStats、buildCalendar、
+ *   COIN_PER_TASK、COIN_FULL_CLEAR_BONUS、coinBreakdown、computeEarnedCoins）。
  * 设计要点：
  *   1) 同一天同一任务的棋盘必须对所有玩家一致：种子只取「本地日期 YYYY-MM-DD
  *      + 任务 id」，经 FNV-1a 散列后交给 mulberry32；不依赖玩家进度、系列
  *      开关或网络。
  *   2) 日期键一律按本地年月日生成与展示（打卡的"今天"由玩家本地时区决定），
  *      连续天数计算通过 Date.UTC 的"日序号"相减完成，避开夏令时造成的 23/25h。
- *   3) 按钮主题档位：0 黑灰 / 1 渐黄（1~6 天）/ 2 金底小火星（7~29 天）/
+ *   3) 硬币奖励不单独存余额：累计获得只由打卡表推导——每日完成任务数 × 1，
+ *      再加上当日完成全部四个任务的额外 +1；同一天重复任务只算一次，
+ *      因此每天最多 5🪙。钱包的 spent / owned 由商店模块另行持有。
+ *   4) 按钮主题档位：0 黑灰 / 1 渐黄（1~6 天）/ 2 金底小火星（7~29 天）/
  *      3 红底火苗（30 天起）；样式表只消费 --daily-* 变量与粒子节点，
  *      测试网页复用同一函数。
  * ========================================================================== */
@@ -432,6 +436,72 @@
         return out;
     }
 
+    /* ---------- 4.1 硬币奖励（由打卡记录推导，不单独存余额） ---------- */
+
+    /* 每个已完成的不同任务固定 +1🪙；当日四个任务全部完成再额外 +1🪙。
+     * 两值只作为展示 / 校验常量导出，累计获得永远由 coinBreakdown 现算。 */
+    var COIN_PER_TASK = 1;
+    var COIN_FULL_CLEAR_BONUS = 1;
+
+    /**
+     * 取某天打卡值中「已知任务 id」的去重列表：未知 id 不计入奖励，
+     * 旧版单个字符串与新版数组都兼容。
+     * @param {*} value 打卡表中的单日值
+     * @returns {string[]} 已知任务 id 列表
+     */
+    function knownTaskIds(value) {
+        var list = tasksOfValue(value);
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            if (taskById(list[i]) && out.indexOf(list[i]) === -1) out.push(list[i]);
+        }
+        return out;
+    }
+
+    /**
+     * 由打卡表推导硬币奖励明细：
+     *   任务硬币 = 所有日期上已完成的不同任务数之和；
+     *   全清奖励 = 当日完成全部四个任务的日期数 × 1；
+     *   累计获得 = 任务硬币 + 全清奖励。
+     * 同一天重复完成同一任务在数组中只保留一个 id，因此天然不重复计分；
+     * 未来新增任务时每多完成一种也会按任务数计算，全清奖励仍只发一次。
+     * @param {Object} checks 打卡表 { "YYYY-MM-DD": "任务id" | ["任务id", ...] }
+     * @returns {{taskCoins:number, fullClearDays:number, fullClearCoins:number,
+     *   earned:number, days:number}} 奖励明细
+     */
+    function coinBreakdown(checks) {
+        checks = checks && typeof checks === "object" ? checks : {};
+        var taskCoins = 0;
+        var fullClearDays = 0;
+        var days = 0;
+        for (var k in checks) {
+            if (!Object.prototype.hasOwnProperty.call(checks, k)) continue;
+            if (!isValidDateKey(k)) continue;
+            var list = knownTaskIds(checks[k]);
+            if (!list.length) continue;
+            days++;
+            taskCoins += list.length * COIN_PER_TASK;
+            if (list.length >= TASKS.length) fullClearDays++;
+        }
+        var fullClearCoins = fullClearDays * COIN_FULL_CLEAR_BONUS;
+        return {
+            taskCoins: taskCoins,
+            fullClearDays: fullClearDays,
+            fullClearCoins: fullClearCoins,
+            earned: taskCoins + fullClearCoins,
+            days: days
+        };
+    }
+
+    /**
+     * 打卡表对应的累计获得硬币数（钱包余额由「累计获得 − 已花费」计算）。
+     * @param {Object} checks 打卡表
+     * @returns {number} 累计获得硬币
+     */
+    function computeEarnedCoins(checks) {
+        return coinBreakdown(checks).earned;
+    }
+
     /**
      * 计算打卡统计。
      *   当前连续：从今天起向前数连续打卡天数；今天尚未打卡但昨天已打卡时，
@@ -551,6 +621,10 @@
         themeForStreak: themeForStreak,
         applyButtonTheme: applyButtonTheme,
         computeStats: computeStats,
-        buildCalendar: buildCalendar
+        buildCalendar: buildCalendar,
+        COIN_PER_TASK: COIN_PER_TASK,
+        COIN_FULL_CLEAR_BONUS: COIN_FULL_CLEAR_BONUS,
+        coinBreakdown: coinBreakdown,
+        computeEarnedCoins: computeEarnedCoins
     };
 })();

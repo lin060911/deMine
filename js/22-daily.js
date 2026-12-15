@@ -4,7 +4,8 @@
  * 职责：把 21-daily-core 的每日任务模型接到页面与对局流程——维护每日打卡
  *   存档（mineDaily）、渲染标题下的每日挑战按钮 / 挑战面板 / 日历 / 任务卡，
  *   按「本地日期 + 任务 id」派生种子生成四个任务的固定棋盘，通关时登记打卡
- *   并展示每日结果卡。
+ *   并展示每日结果卡；完成 / 重玩时按 21-daily-core 的硬币口径在结果卡与任务
+ *   面板显示奖励，并通知 24-shop 刷新入口余额。
  * 依赖：RMDailyCore（21-daily-core）、Store（01-storage）、00-core 的全局参数
  *   与状态（isDailyMode / dailyTaskId）、03-timer、05-generator 的
  *   genFreeGame / genTetrisGame、06-render 的渲染与模式同步函数、08-ui 的
@@ -24,6 +25,9 @@
  *   3) 每日对局以 diff="daily" 标记，不计入常规成绩与胜场；通关时只结算通用
  *      成就（临时以 diff=null 调用 checkWinAchievements，避免把每日硬核 / 骨牌局
  *      误计入预设难度专属成就）；
+ *   3.1) 硬币不在每日模块本地存余额：累计获得永远由打卡表现算（每任务 +1🪙，
+ *      当日全清额外 +1🪙），钱包扣费与 owned 由 24-shop 持有；本模块只负责把
+ *      完成后的本局奖励文案写进结果卡、把「已完成 n/4」奖励提示写进任务面板。
  *   4) 每日对局不读取玩家的硬核 / 骨牌偏好，本局玩法由任务表显式给出；退出
  *      每日模式统一回到标准参数的新局（与退出练习同一套收尾）。
  * ========================================================================== */
@@ -156,6 +160,8 @@
         }
         if (ui.days) ui.days.textContent = String(stats.current);
         if (ui.modal && ui.modal.style.display === "block") renderDailyModal();
+        /* 每日任务完成会改变 mineDaily → 硬币累计获得；同步商店入口余额 */
+        if (window.RMShop && typeof RMShop.refresh === "function") RMShop.refresh();
     }
 
     /**
@@ -272,10 +278,18 @@
         var doneTasks = getDayTasks(todayKey);
         var stateEl = byId("dailyTodayState");
         if (stateEl) {
-            stateEl.classList.toggle("is-done", doneTasks.length > 0);
-            stateEl.textContent = doneTasks.length
-                ? "今日已打卡 ✅ · 已完成 " + doneTasks.length + "/" + Core.TASKS.length + " 项"
-                : "今日尚未打卡";
+            var doneCount = doneTasks.length;
+            var totalTasks = Core.TASKS.length;
+            stateEl.classList.toggle("is-done", doneCount > 0);
+            if (doneCount === 0) {
+                stateEl.textContent = "今日尚未打卡";
+            } else if (doneCount >= totalTasks) {
+                stateEl.textContent = "今日已打卡 ✅ · 已完成" + totalTasks + "/" + totalTasks +
+                    "项 获得额外1🪙";
+            } else {
+                stateEl.textContent = "今日已打卡 ✅ · 已完成" + doneCount + "/" + totalTasks +
+                    "项 全部完成可额外获得1🪙";
+            }
         }
         var html = "";
         for (var i = 0; i < Core.TASKS.length; i++) {
@@ -290,6 +304,7 @@
                     "</div>" +
                     "<div class=\"daily-task-desc\">" + t.desc + "</div>" +
                     "<span class=\"daily-task-mode " + t.modeClass + "\">" + t.mode + "</span>" +
+                    "<span class=\"daily-task-reward\" title=\"完成该任务 +1🪙\">+1🪙</span>" +
                 "</div>" +
                 "<button type=\"button\" class=\"daily-task-start\" onclick=\"startDailyTask('" +
                     t.id + "')\">" + (done ? "再玩一次" : "开始挑战") + "</button>" +
@@ -496,6 +511,11 @@
         var before = getDayTasks(todayKey);
         var alreadyChecked = before.length > 0;
         var alreadyTask = before.indexOf(dailyTaskId) !== -1;
+        /* 奖励口径：首次完成该任务 +1🪙；若它正好补齐 4/4，再额外 +1🪙；
+         * 重玩已完成任务不加分，全清奖励因此每天最多触发一次 */
+        var taskAward = alreadyTask ? 0 : 1;
+        var fullAward = (!alreadyTask && before.length === Core.TASKS.length - 1) ? 1 : 0;
+        var gained = taskAward + fullAward;
         if (!alreadyTask) recordCheckin(dailyTaskId, todayKey);
         var todayTasks = getDayTasks(todayKey);
         var stats = Core.computeStats(state.checks, todayKey);
@@ -516,7 +536,9 @@
             if (countEl) {
                 countEl.hidden = false;
                 countEl.textContent = "📆 已连续打卡 " + stats.current + " 天" +
-                    " · 今日已完成 " + todayTasks.length + "/" + Core.TASKS.length + " 项";
+                    " · 今日已完成 " + todayTasks.length + "/" + Core.TASKS.length + " 项" +
+                    " · 本局 +" + gained + "🪙" +
+                    (gained === 0 ? "（重玩不重复给分）" : (fullAward ? "（含全清奖励 +1🪙）" : ""));
             }
         }
         refreshDailyUI();
